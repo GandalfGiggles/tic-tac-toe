@@ -2317,8 +2317,24 @@ LogState() {
             c := CalGet(app.name "/" ui.dname)
             s .= " cal=" c.n "/" c.d "ms/" Round(c.p, 2)
         }
+        try {
+            WinGetPos(&wx, &wy, &ww, &wh, hwnd)
+            s .= " win=" wx "," wy " " ww "x" wh " max=" WinGetMinMax(hwnd)
+            e := UIA.Rect(ui.edit)
+            s .= " edit=" e.l "," e.t "-" e.r "," e.b
+        }
         Log(s " active=" (WinActive(hwnd) ? 1 : 0), true)
     }
+    mons := ""
+    Loop MonitorGetCount() {
+        MonitorGet(A_Index, &ml, &mt, &mr, &mb)
+        mons .= " #" A_Index "=" ml "," mt "-" mr "," mb
+    }
+    try {
+        WinGetPos(&ox, &oy, &ow, &oh, "ahk_group OneNoteGrp")
+        mons .= " | OneNote=" ox "," oy " " ow "x" oh
+    }
+    Log("state: monitors(primary #" MonitorGetPrimary() "):" mons, true)
     tg := PickTarget(true)
     Mic.Init()
     Log("state: CapsLock goes here now → " (tg ? tg.app.name : "nowhere") " | mics=" Mic.Count() " peak=" Round(Mic.Peak(), 3) " def=" Round(Mic.DefPeak(), 3)
