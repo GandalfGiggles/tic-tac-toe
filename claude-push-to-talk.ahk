@@ -24,7 +24,7 @@ SETTLE_MS      := 900       ; send once the dictated text has not changed for th
 APP_NOTCHES    := 2         ; Claude / Antigravity: scroll amount per press
 SCROLL_NOTCHES := 4         ; OneNote: scroll amount per press
 AUTO_SCROLL    := true      ; OneNote auto-scroll
-BOTTOM_ZONE    := 0.80      ; scroll when a stroke ends in the bottom 20% of the window
+BOTTOM_ZONE    := 0.90      ; scroll when a stroke ends in the bottom 10% of the window
 LOG_ON         := true      ; one line per push-to-talk in debug.log
 ALERT_BEEP     := true      ; short beep when something goes wrong (silent when all is well)
 DEAF_RESTART   := false     ; if the app is not listening (sound is coming in, no words), restart dictation automatically (false = beep only)
