@@ -1,56 +1,56 @@
 # Claude / Antigravity push-to-talk (AutoHotkey v2)
 
-Windows पर Claude desktop app और Antigravity के लिए hands-free dictation, और keyboard से scroll।
+Hands-free dictation and keyboard scrolling for the Claude desktop app and Antigravity on Windows.
 
 ## Keys
 
-| Key | काम |
+| Key | Action |
 |---|---|
-| **CapsLock** दबाकर रखो | dictation शुरू, बोलो |
-| **CapsLock** छोड़ो | dictation बंद और message भेजा जाता है |
-| बोलते समय **Esc** | रद्द, कुछ नहीं जाता |
-| **Shift+CapsLock** | असली Caps Lock चालू/बंद |
-| **Alt+R / Alt+F** | chat ऊपर / नीचे |
-| **Alt+E / Alt+D** | बगल वाला हिस्सा (artifact, file) ऊपर / नीचे |
-| **Alt+Q** | app ने बोला हुआ text हटा दिया हो तो वापस text box में |
-| OneNote: **Alt+W / Alt+S** | ऊपर / नीचे |
-| OneNote: **Alt+A** | auto-scroll चालू/बंद (नीचे लिखते ही page ऊपर खिसकता है) |
+| Hold **CapsLock** | start dictation, speak |
+| Release **CapsLock** | stop dictation and send the message |
+| **Esc** while speaking | cancel, nothing is sent |
+| **Shift+CapsLock** | toggle the real Caps Lock |
+| **Alt+R / Alt+F** | chat up / down |
+| **Alt+E / Alt+D** | side pane (artifact, file) up / down |
+| **Alt+Q** | put the dictated text back into the text box if the app removed it |
+| OneNote: **Alt+W / Alt+S** | up / down |
+| OneNote: **Alt+A** | toggle auto-scroll (the page moves up as soon as you write near the bottom) |
 
-CapsLock उस app में जाता है जिसकी window सबसे हाल में आगे थी (Claude या Antigravity)।
+CapsLock goes to whichever app window (Claude or Antigravity) was most recently in front.
 
-## आवाज़ें (सिर्फ गड़बड़ होने पर)
+## Sounds (only when something goes wrong)
 
-- तीन नीची beep: dictation शुरू नहीं हुई, या message नहीं गया
-- दो beep: app अभी सुन नहीं रहा
-- एक ऊँची beep: अब सुन रहा है
+- Three low beeps: dictation did not start, or the message was not sent
+- Two beeps: the app is not listening right now
+- One high beep: listening now
 
 ## Setup
 
-1. [AutoHotkey v2](https://www.autohotkey.com/) (64-bit) install करो।
-2. दोनों `.ahk` files एक ही folder में रखो (जैसे `Documents\AutoHotkey`)।
-3. `claude-push-to-talk.ahk` पर double-click करो। पहली बार चलने पर यह खुद Windows Startup में जुड़ जाती है और `ptt-watchdog.ahk` को खुद चलाती है।
+1. Install [AutoHotkey v2](https://www.autohotkey.com/) (64-bit).
+2. Put both `.ahk` files in the same folder (e.g. `Documents\AutoHotkey`).
+3. Double-click `claude-push-to-talk.ahk`. On first run it adds itself to Windows Startup and starts `ptt-watchdog.ahk` by itself.
 
-File बदलने पर script खुद जाँचकर reload हो जाती है।
+When the file changes, the script checks it and reloads automatically.
 
 ## Files
 
-- `claude-push-to-talk.ahk` – मुख्य script (UI Automation से mic / Send buttons दबाती है)
-- `ptt-watchdog.ahk` – निगरानी: मुख्य script 12 सेकंड अटके तो उसे बंद करके दोबारा चालू करती है और `debug.log` में लिखती है कि वह कहाँ अटकी थी
+- `claude-push-to-talk.ahk` – main script (presses the mic / Send buttons through UI Automation)
+- `ptt-watchdog.ahk` – watchdog: if the main script hangs for 12 seconds, it kills and restarts it and writes to `debug.log` where it was stuck
 
-## जाँच (`cmd.txt`)
+## Testing (`cmd.txt`)
 
-Script वाले folder में `cmd.txt` नाम की file में एक शब्द लिखो; script उसे पढ़कर मिटा देती है और नतीजा `debug.log` में लिखती है:
+Write one word into a file named `cmd.txt` in the script folder; the script reads and deletes it and writes the result to `debug.log`:
 
-| Command | काम |
+| Command | Action |
 |---|---|
-| `state` | दोनों apps की हालत |
-| `selftest:caps` / `selftest:mark` | CapsLock / Esc hotkey सचमुच चलती है? |
-| `dry:1,4000` | 4 सेकंड का push-to-talk, बिना कुछ दबाए या भेजे |
-| `hang:30000` | script को 30s अटकाओ (watchdog की परीक्षा) |
-| `front:Claude` | अगला CapsLock Claude में जाए |
-| `scroll:chat,Up` | scroll की जाँच |
-| `warn` / `cleanup` / `reload` | load warnings / अस्थायी files मिटाओ / reload |
+| `state` | status of both apps |
+| `selftest:caps` / `selftest:mark` | do the CapsLock / Esc hotkeys really work? |
+| `dry:1,4000` | 4-second push-to-talk without pressing or sending anything |
+| `hang:30000` | hang the script for 30s (watchdog test) |
+| `front:Claude` | make the next CapsLock go to Claude |
+| `scroll:chat,Up` | scroll test |
+| `warn` / `cleanup` / `reload` | load warnings / delete temporary files / reload |
 
-## पुराना code
+## Old code
 
-पहले यह repo tic-tac-toe का था; वह code `old-tic-tac-toe/` में है।
+This repo used to hold a tic-tac-toe app; that code is in `old-tic-tac-toe/`.

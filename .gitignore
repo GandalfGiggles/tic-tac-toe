@@ -1,4 +1,4 @@
-# script के बनाए files (निजी या अस्थायी)
+# Files the script creates (private or temporary)
 debug.log
 debug.old.log
 cmd.txt

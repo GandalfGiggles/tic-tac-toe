@@ -4,35 +4,35 @@
 #Warn LocalSameAsGlobal, Off
 
 ; =====================================================================
-; Push-to-talk + scroll shortcuts (Claude और Antigravity)
-;   CapsLock दबाकर रखो = बोलो, छोड़ो = भेजो   | बोलते समय Esc = रद्द
-;   किस app में: Claude / Antigravity में से जिसकी window ऊपर है (जो सबसे हाल में इस्तेमाल हुई)
-;   Shift+CapsLock = असली Caps Lock चालू/बंद
-;   Alt+R / Alt+F = chat ऊपर / नीचे      | Alt+E / Alt+D = बगल वाला हिस्सा (artifact, file) ऊपर / नीचे
-;   Alt+Q = पिछली बार बोला हुआ text वापस text box में (अगर app ने उसे हटा दिया हो)
-;   आवाज़ें: तीन नीची beep = शुरू नहीं हुई / नहीं गया | दो beep = अभी सुन नहीं रहा | एक ऊँची beep = अब सुन रहा है
-;   OneNote: नीचे लिखते ही auto-scroll (Alt+A से चालू/बंद) | Alt+W / Alt+S = ऊपर / नीचे
-;   साथ में ptt-watchdog.ahk चलती है: यह script कभी अटक जाए तो वह इसे बंद करके दोबारा चालू कर देती है
+; Push-to-talk + scroll shortcuts (Claude and Antigravity)
+;   Hold CapsLock = speak, release = send   | Esc while speaking = cancel
+;   Which app: whichever of Claude / Antigravity has its window on top (the most recently used)
+;   Shift+CapsLock = toggle the real Caps Lock
+;   Alt+R / Alt+F = chat up / down      | Alt+E / Alt+D = side pane (artifact, file) up / down
+;   Alt+Q = put the last dictated text back into the text box (if the app removed it)
+;   Sounds: three low beeps = did not start / not sent | two beeps = not listening right now | one high beep = listening now
+;   OneNote: auto-scroll as soon as you write near the bottom (toggle with Alt+A) | Alt+W / Alt+S = up / down
+;   ptt-watchdog.ahk runs alongside: if this script ever hangs, it kills and restarts it
 ; =====================================================================
 VERSION := "v9.1"
 
-; ============ सेटिंग्स ============
-FOCUS_APP      := true      ; बोलते समय app की window आगे लाओ
-RETURN_TO_PREV := true      ; भेजने के बाद वापस पिछली window (OneNote) पर
-MIN_HOLD_MS    := 300       ; इससे छोटा दबाव = गलती से दबा; कुछ नहीं भेजेगा
-SETTLE_MS      := 900       ; बोला हुआ text इतनी देर न बदले तो पूरा मानकर भेजो
-APP_NOTCHES    := 2         ; Claude / Antigravity: एक बार में कितना scroll
-SCROLL_NOTCHES := 4         ; OneNote: एक बार में कितना scroll
+; ============ Settings ============
+FOCUS_APP      := true      ; bring the app window to the front while speaking
+RETURN_TO_PREV := true      ; after sending, go back to the previous window (OneNote)
+MIN_HOLD_MS    := 300       ; shorter press = accidental; sends nothing
+SETTLE_MS      := 900       ; send once the dictated text has not changed for this long
+APP_NOTCHES    := 2         ; Claude / Antigravity: scroll amount per press
+SCROLL_NOTCHES := 4         ; OneNote: scroll amount per press
 AUTO_SCROLL    := true      ; OneNote auto-scroll
-BOTTOM_ZONE    := 0.80      ; window के नीचे के 20% हिस्से में stroke खत्म हो तो scroll
-LOG_ON         := true      ; debug.log में हर push-to-talk की एक line
-ALERT_BEEP     := true      ; गड़बड़ होने पर छोटी beep (सब ठीक हो तो कोई आवाज़ नहीं)
-DEAF_RESTART   := false     ; app सुन न रहा हो (आवाज़ आ रही है, शब्द नहीं) तो dictation अपने आप दोबारा चालू करो (false = सिर्फ beep)
-SPEECH_PEAK    := 0.05      ; mic का स्तर (0..1) इससे ऊपर हो तो "आवाज़ आ रही है" मानो
+BOTTOM_ZONE    := 0.80      ; scroll when a stroke ends in the bottom 20% of the window
+LOG_ON         := true      ; one line per push-to-talk in debug.log
+ALERT_BEEP     := true      ; short beep when something goes wrong (silent when all is well)
+DEAF_RESTART   := false     ; if the app is not listening (sound is coming in, no words), restart dictation automatically (false = beep only)
+SPEECH_PEAK    := 0.05      ; mic level (0..1) above which we count it as "sound is coming in"
 
 ; ============ Apps ============
-; हर app के लिए: window, buttons के नाम (UI अंग्रेज़ी में), text box का प्रकार, और उसका अपना dictation shortcut
-;   idle/rec = mic button का नाम रुके हुए / record करते समय;  keys = shortcut (button न दबे तभी काम आता है)
+; For each app: window, button names (UI is in English), text box type, and its own dictation shortcut
+;   idle/rec = mic button name when stopped / while recording;  keys = shortcut (used only if the button can't be pressed)
 APPS := []
 APPS.Push({name: "Claude", win: "Claude ahk_exe claude.exe"
     , idle: ["Dictate", "Press and hold to record"]
@@ -46,8 +46,8 @@ APPS.Push({name: "Claude", win: "Claude ahk_exe claude.exe"
     , startWait: 900, stopWait: 1800, clearWait: 2000
     , escCancel: false, enterSends: true, finalizes: false, sendProxy: false, micMustBeOn: false
     , scroll: "gap", fracChat: 0.85, fracArt: 0.50})
-; Antigravity: mic = "Record voice memo" → "Stop recording"; Ctrl+M उसका shortcut है।
-; (यहाँ Ctrl+D कभी नहीं भेजना: वह agent का चलता काम रोक देता है। "Start Voice mode" भी कभी नहीं दबाना।)
+; Antigravity: mic = "Record voice memo" → "Stop recording"; Ctrl+M is its shortcut.
+; (Never send Ctrl+D here: it stops the agent's running task. Never press "Start Voice mode" either.)
 APPS.Push({name: "Antigravity", win: "ahk_exe Antigravity.exe ahk_class Chrome_WidgetWin_1"
     , idle: ["Record voice memo"]
     , rec: ["Stop recording"]
@@ -67,33 +67,33 @@ for app_ in APPS {
 }
 
 LOGFILE := A_ScriptDir "\debug.log"
-REGKEY  := "HKCU\Software\ClaudePTT"   ; watchdog के साथ साझा जानकारी (आख़िरी कदम, heartbeat, अधूरा push-to-talk)
-CUR_CTX := "idle"           ; अभी script कौन-सा काम कर रही है
-LAST_LIVE := ""             ; पिछली dictation में box में दिखा आख़िरी text (Alt+Q से वापस)
-HB_LAST := 0                ; पिछला heartbeat कब लिखा
-TRACE := []                 ; चालू push-to-talk की घटनाएँ (log की "trace" line)
+REGKEY  := "HKCU\Software\ClaudePTT"   ; shared with the watchdog (last step, heartbeat, unfinished push-to-talk)
+CUR_CTX := "idle"           ; what the script is doing right now
+LAST_LIVE := ""             ; last text seen in the box during the previous dictation (restored with Alt+Q)
+HB_LAST := 0                ; when the last heartbeat was written
+TRACE := []                 ; events of the current push-to-talk (the log's "trace" line)
 TRACE_T0 := 0
-RAW := {ok: false, down: false, press: 0, up: 0, n: 0, caps: 0}   ; keyboard की सीधी (raw) खबर: hook से अलग, दूसरा स्रोत
-CAPS_HK_TICK := 0           ; CapsLock hotkey पिछली बार कब चली
-HOOK_FIXES := 0             ; कितनी बार keyboard hook बंद मिला और दोबारा लगाया
-HOOK_REFRESHES := 0         ; कितनी बार hook एहतियातन ताज़ा किया
-PTT_QUEUED := false         ; पिछला message जाते-जाते CapsLock दोबारा दब गया: खत्म होते ही सुनना शुरू करो
+RAW := {ok: false, down: false, press: 0, up: 0, n: 0, caps: 0}   ; direct (raw) keyboard input: a second source, independent of the hook
+CAPS_HK_TICK := 0           ; when the CapsLock hotkey last ran
+HOOK_FIXES := 0             ; how many times the keyboard hook was found dead and reinstalled
+HOOK_REFRESHES := 0         ; how many times the hook was refreshed as a precaution
+PTT_QUEUED := false         ; CapsLock was pressed again while the previous message was being sent: start listening as soon as it finishes
 PTT_PHASE  := ""            ; "start" / "hold" / "tail" / "wait"
-PTT_T0     := 0             ; चालू push-to-talk कब शुरू हुआ
+PTT_T0     := 0             ; when the current push-to-talk started
 MISSED_UP  := false
-DRY_RUN    := 0             ; सिर्फ जाँच के लिए (cmd.txt से): app में कुछ दबाए/भेजे बिना पूरा रास्ता चलाओ
+DRY_RUN    := 0             ; testing only (via cmd.txt): run the whole flow without pressing/sending anything in the app
 DRY_UNTIL  := 0
-SIM_UNTIL  := 0             ; जाँच: इस समय तक CapsLock "दबा" मानो
-PTT_ACTIVE := false         ; push-to-talk चल रहा है
-PTT_CANCEL := false         ; बोलते समय Esc दबा
-PTT_REC    := false         ; dictation हमने शुरू की और बंद होना पक्का नहीं हुआ
-PTT_TG     := 0             ; जिस app window में पिछला push-to-talk गया: {app, hwnd}
-KEYS_HELD  := ""            ; dictation shortcut दबाकर रखा हो तो उसे छोड़ने वाली keys
+SIM_UNTIL  := 0             ; test: treat CapsLock as "held" until this time
+PTT_ACTIVE := false         ; push-to-talk is running
+PTT_CANCEL := false         ; Esc pressed while speaking
+PTT_REC    := false         ; we started dictation and haven't confirmed it stopped
+PTT_TG     := 0             ; app window the last push-to-talk went to: {app, hwnd}
+KEYS_HELD  := ""            ; keys that release the dictation shortcut if it is being held down
 PENDING    := 0
-SetWinDelay(-1)             ; window आगे लाने के बाद AutoHotkey की 100ms की default देरी नहीं चाहिए
+SetWinDelay(-1)             ; no need for AutoHotkey's default 100ms delay after activating a window
 
 ; =====================================================================
-; बुनियादी चीज़ें: log, error, सूचना, startup, अपने आप reload
+; Basics: log, errors, notices, startup, automatic reload
 ; =====================================================================
 try {
     if FileGetSize(LOGFILE) > 200000
@@ -105,7 +105,7 @@ Log(msg, force := false) {
         try FileAppend(FormatTime(, "MM-dd HH:mm:ss") "." A_MSec " | " msg "`n", LOGFILE, "UTF-8")
 }
 
-; कोई भी अनदेखी error dialog नहीं दिखाती, log में जाती है
+; No unhandled error shows a dialog; it goes to the log instead
 OnError(LogError)
 LogError(e, mode) {
     try {
@@ -116,24 +116,24 @@ LogError(e, mode) {
     return 1
 }
 
-; screen के ऊपर बीच में छोटी सूचना (cursor के पास नहीं, ताकि लिखने में आड़े न आए); खाली msg = हटाओ
+; small notice at the top centre of the screen (not near the cursor, so it doesn't get in the way of writing); empty msg = hide
 Status(msg := "", ms := 0) {
     static gen := 0
     gen += 1
     CoordMode("ToolTip", "Screen")
     ToolTip(msg, A_ScreenWidth // 2 - 120, 30, 2)
-    if ms {                                 ; ms बाद हटाओ, पर तभी जब बीच में कोई नई सूचना न आई हो
+    if ms {                                 ; hide after ms, but only if no newer notice appeared in between
         g := gen
         SetTimer(() => ((g = gen) ? ToolTip(, , , 2) : 0), -ms)
     }
 }
 
-; watchdog के लिए: बताते रहो कि script चल रही है (हर सेकंड, और हर UI Automation call से पहले)
+; for the watchdog: keep reporting that the script is alive (every second, and before every UI Automation call)
 Heartbeat() {
     global HB_LAST := A_TickCount
     try RegWrite(String(HB_LAST), "REG_SZ", REGKEY, "hb")
 }
-; breadcrumb: script का आख़िरी कदम registry में; script अटक जाए तो watchdog इसे log में लिख देता है
+; breadcrumb: the script's last step in the registry; if the script hangs, the watchdog writes it to the log
 BC(s) {
     static last := ""
     if (A_TickCount - HB_LAST >= 500)
@@ -143,7 +143,7 @@ BC(s) {
     last := s
     try RegWrite(FormatTime(, "HH:mm:ss") "." A_MSec " " s, "REG_SZ", REGKEY, "step")
 }
-; अभी कौन-सा काम चल रहा है; पिछला लौटाता है ताकि काम खत्म होने पर वापस रखा जा सके ("" = खाली/idle)
+; what is running right now; returns the previous value so it can be restored when the task ends ("" = empty/idle)
 Ctx(s) {
     global CUR_CTX
     prev := CUR_CTX
@@ -158,12 +158,12 @@ RegGet(name) {
         return ""
     }
 }
-; अधूरे push-to-talk का निशान (phase "" = कोई नहीं): script बीच में अटके तो दोबारा चालू होकर इसी से काम पूरा करती है
+; marker for an unfinished push-to-talk (phase "" = none): if the script hangs midway, it finishes the job from this after restarting
 Marker(phase, tg := 0, baseLen := 0) {
     v := (phase = "") ? "0" : ("1|" A_TickCount "|" (tg ? tg.app.name : "") "|" (tg ? tg.hwnd : 0) "|" phase "|" baseLen)
     try RegWrite(v, "REG_SZ", REGKEY, "ptt")
 }
-; गड़बड़ की सूचना headphone में: "warn" = दो beep, "fail" = तीन नीची beep, बाकी = एक ऊँची beep
+; problem alert in the headphones: "warn" = two beeps, "fail" = three low beeps, anything else = one high beep
 Beep(kind) {
     if !ALERT_BEEP || DRY_RUN
         return
@@ -186,18 +186,18 @@ Join(arr, sep) {
         out .= ((i > 1) ? sep : "") v
     return out
 }
-; चालू push-to-talk की घटना दर्ज करो (गड़बड़ होने पर log की "trace" line में दिखती है)
+; record an event of the current push-to-talk (shown in the log's "trace" line when something goes wrong)
 Ev(what) {
     if PTT_ACTIVE && (TRACE.Length < 80)
         TRACE.Push("+" Round((A_TickCount - TRACE_T0) / 1000, 1) " " what)
 }
-; app को keys "Event" तरीके से भेजो। (SendInput के दौरान AutoHotkey अपना keyboard hook कुछ पल के लिए हटा देता है;
-; उसी पल CapsLock छूटे तो script को पता नहीं चलता और dictation चलती रह जाती है।)
+; send keys to the app in "Event" mode. (During SendInput, AutoHotkey briefly removes its keyboard hook;
+; if CapsLock is released at that moment the script never notices, and dictation keeps running.)
 KeySend(keys) {
     SendEvent(keys)
 }
-; CapsLock अभी दबा है? hook के हिसाब से; पर raw input ने इसी push-to-talk के दौरान key का छूटना देखा हो
-; (और hook से वह छूट गया हो) तो छूटा मानो
+; Is CapsLock held right now? per the hook; but if raw input saw the key released during this push-to-talk
+; (and the hook missed it), treat it as released
 KeyHeld() {
     global MISSED_UP
     if SIM_UNTIL
@@ -207,23 +207,23 @@ KeyHeld() {
     if RAW.ok && !RAW.down && (RAW.up > PTT_T0) && (A_TickCount - RAW.up > 250) {
         if !MISSED_UP {
             MISSED_UP := true
-            Log("CapsLock का छूटना keyboard hook से छूट गया (raw input से पकड़ा)", true)
+            Log("CapsLock release was missed by the keyboard hook (caught via raw input)", true)
         }
         return false
     }
     return true
 }
-; text में असली अक्षर कितने हैं (खाली जगह और "…" जैसे बिंदु छोड़कर)
+; how many real characters the text has (ignoring whitespace and dots such as "…")
 RealLen(str) => StrLen(RegExReplace(str, "[\s\.…]+"))
 
-Log("script शुरू हुई (" VERSION ")")
+Log("script started (" VERSION ")")
 BC("idle")
 try RegWrite(String(DllCall("GetCurrentProcessId", "uint")), "REG_SZ", REGKEY, "pid")
 SetTimer(Heartbeat, 1000)
 Heartbeat()
 
-; निगरानी वाली script (ptt-watchdog.ahk): यह script अटके तो वही इसे बंद करके दोबारा चलाती है।
-; पहले जाँच लो कि वह load होगी; हर मिनट देखो कि वह चल रही है।
+; Watchdog script (ptt-watchdog.ahk): if this script hangs, the watchdog kills and restarts it.
+; Check first that it will load; check every minute that it is running.
 WdAlive() {
     prev := A_DetectHiddenWindows
     DetectHiddenWindows(true)
@@ -238,28 +238,28 @@ StartWatchdog() {
         return
     sig := ""
     try sig := FileGetTime(wd, "M") "|" FileGetSize(wd)
-    if (sig = badSig) || ((sig = runSig) && WdAlive())       ; यही file चल रही है (या load नहीं होती): कुछ नहीं करना
+    if (sig = badSig) || ((sig = runSig) && WdAlive())       ; this same file is already running (or doesn't load): nothing to do
         return
     errFile := A_ScriptDir "\watchdog-error.txt"
     rc := -999
     try rc := RunWait(A_ComSpec ' /c ""' A_AhkPath '" /ErrorStdOut=UTF-8 /validate "' wd '" > "' errFile '" 2>&1"', , "Hide")
     if (rc != 0) && (rc != -999) {
         badSig := sig
-        Log("watchdog load नहीं हो सकती (rc=" rc "): watchdog-error.txt देखो", true)
+        Log("watchdog cannot load (rc=" rc "): see watchdog-error.txt", true)
         return
     }
     try FileDelete(errFile)
     try {
-        Run('"' A_AhkPath '" "' wd '"')                       ; (पहले से चल रही हो तो नई उसकी जगह ले लेती है)
+        Run('"' A_AhkPath '" "' wd '"')                       ; (if one is already running, the new one replaces it)
         runSig := sig
     }
 }
 SetTimer(() => StartWatchdog(), -400)
 SetTimer(StartWatchdog, 60000)
 
-; keyboard की सीधी (raw) खबर: Windows से हर key के दबने/छूटने की सूचना, keyboard hook से अलग रास्ते से।
-; काम: (1) hook से CapsLock का छूटना छूट जाए तो भी पता चले, (2) CapsLock दबे पर hotkey न चले (hook बंद) तो hook दोबारा लगाना,
-; (3) पिछला message जाते समय CapsLock दोबारा दबे तो उसे याद रखना। यह न चले तो बाकी सब पहले जैसा चलता है।
+; Direct (raw) keyboard input: Windows reports every key press/release, via a path separate from the keyboard hook.
+; Purpose: (1) notice a CapsLock release even if the hook misses it, (2) reinstall the hook if CapsLock is pressed but the hotkey doesn't run (hook dead),
+; (3) remember a CapsLock press made while the previous message is still being sent. If this fails, everything else works as before.
 InitRawInput() {
     try {
         rid := Buffer(16, 0)
@@ -276,16 +276,16 @@ RawInputMsg(wParam, lParam, msg, hwnd) {
         n := DllCall("GetRawInputData", "ptr", lParam, "uint", 0x10000003, "ptr", buf, "uint*", &sz := 64, "uint", 24, "uint")
         if (n = 0xFFFFFFFF) || (n < 40) || (NumGet(buf, 0, "uint") != 1)        ; 1 = keyboard
             return
-        if !NumGet(buf, 8, "ptr")                                                ; किसी program की भेजी हुई key (असली keyboard नहीं): छोड़ो
+        if !NumGet(buf, 8, "ptr")                                                ; key sent by a program (not a real keyboard): ignore
             return
         RAW.n += 1
-        if (NumGet(buf, 30, "ushort") != 0x14)                                   ; CapsLock के अलावा कुछ नहीं देखना
+        if (NumGet(buf, 30, "ushort") != 0x14)                                   ; ignore everything except CapsLock
             return
-        t := A_EventInfo ? A_EventInfo : A_TickCount                             ; घटना का समय
-        if (NumGet(buf, 26, "ushort") & 1) {                                     ; छूटा
+        t := A_EventInfo ? A_EventInfo : A_TickCount                             ; time of the event
+        if (NumGet(buf, 26, "ushort") & 1) {                                     ; released
             RAW.down := false
             RAW.up := t
-        } else if !RAW.down {                                                    ; नया दबाव (auto-repeat नहीं)
+        } else if !RAW.down {                                                    ; new press (not auto-repeat)
             RAW.down := true
             RAW.press := t
             RAW.caps += 1
@@ -293,27 +293,27 @@ RawInputMsg(wParam, lParam, msg, hwnd) {
         }
     }
 }
-; CapsLock दबे 0.3s हो गए: hotkey चली?
+; CapsLock has been down for 0.3s: did the hotkey run?
 RawPressCheck() {
     global PTT_QUEUED, HOOK_FIXES
     if A_IsSuspended || (CAPS_HK_TICK >= RAW.press - 150)
         return
     if PTT_ACTIVE {
-        if (PTT_PHASE = "tail") && RAW.down && !PTT_QUEUED {      ; पिछला message अभी जा रहा है
+        if (PTT_PHASE = "tail") && RAW.down && !PTT_QUEUED {      ; previous message is still being sent
             PTT_QUEUED := true
-            Status("⏳ पिछला message जा रहा है — दबाए रखो, उसके बाद सुनूँगा")
+            Status("⏳ previous message is being sent — keep holding, I'll listen right after")
             Beep("warn")
         }
         return
     }
     HOOK_FIXES += 1
-    Log("CapsLock दबा पर hotkey नहीं चली (keyboard hook बंद मिला): hook दोबारा लगाया", true)
+    Log("CapsLock pressed but the hotkey didn't run (keyboard hook was dead): hook reinstalled", true)
     try InstallKeybdHook(true, true)
     SetCapsLockState("AlwaysOff")
 }
 InitRawInput()
 
-; watchdog ने दोबारा चालू किया है? तो जो push-to-talk बीच में रह गया था उसे सँभालो
+; Restarted by the watchdog? Then deal with the push-to-talk that was left unfinished
 RESTARTED := false
 for arg_ in A_Args
     if (arg_ = "/restarted")
@@ -323,7 +323,7 @@ if RESTARTED
 else
     Marker("")
 
-; Windows keyboard hook को चुपचाप हटा सकता है (तब CapsLock दबाने पर कुछ नहीं होता): खाली समय में उसे ताज़ा करते रहो
+; Windows can silently remove the keyboard hook (then pressing CapsLock does nothing): keep refreshing it while idle
 SetTimer(RefreshHook, 30000)
 RefreshHook() {
     global HOOK_REFRESHES
@@ -335,13 +335,13 @@ RefreshHook() {
     }
 }
 
-; पहली बार चलने पर खुद को Windows Startup में डाल दो
+; On first run, add itself to Windows Startup
 try {
     if !FileExist(A_Startup "\claude-push-to-talk.lnk")
         FileCreateShortcut(A_ScriptFullPath, A_Startup "\claude-push-to-talk.lnk", A_ScriptDir)
 }
 
-; script file बदले तो पहले जाँचो कि load होगी, फिर reload (गलत file पुराने version को नहीं गिराती)
+; When the script file changes, first check that it loads, then reload (a broken file doesn't take down the old version)
 SelfSig() {
     try {
         return FileGetTime(A_ScriptFullPath, "M") "|" FileGetSize(A_ScriptFullPath)
@@ -360,30 +360,30 @@ CheckSelfUpdate() {
         pending := ""
         return
     }
-    if (sig != pending) {          ; file अभी लिखी जा रही हो सकती है: अगली बार तक रुको
+    if (sig != pending) {          ; the file may still be being written: wait until next time
         pending := sig
         return
     }
     errFile := A_ScriptDir "\load-error.txt"
     rc := -999
     try rc := RunWait(A_ComSpec ' /c ""' A_AhkPath '" /ErrorStdOut=UTF-8 /validate "' A_ScriptFullPath '" > "' errFile '" 2>&1"', , "Hide")
-    if PTT_ACTIVE                  ; जाँच के बीच push-to-talk शुरू हो गया: अभी reload नहीं
+    if PTT_ACTIVE                  ; push-to-talk started during the check: don't reload now
         return
     if (rc = 0 || rc = -999) {
         try FileDelete(errFile)
-        Log("नया version मिला, reload")
+        Log("new version found, reloading")
         Reload()
         Sleep(3000)
         return
     }
     failed := sig
     pending := ""
-    Log("नया version load नहीं हो सकता (rc=" rc "): load-error.txt देखो; पुराना चलता रहेगा", true)
+    Log("new version cannot load (rc=" rc "): see load-error.txt; the old one keeps running", true)
 }
 
 ; =====================================================================
-; UI Automation: app की window के buttons और text box तक सीधी पहुँच
-; (Windows का अपना COM interface; कोई बाहरी library नहीं)
+; UI Automation: direct access to the buttons and text box of the app window
+; (Windows' own COM interface; no external library)
 ; =====================================================================
 class UIA {
     static obj := 0
@@ -400,8 +400,8 @@ class UIA {
         if this.obj
             return
         if (A_PtrSize != 8)
-            throw Error("64-bit AutoHotkey चाहिए")
-        try {                                            ; नया UIA: हर call की समय-सीमा, ताकि app व्यस्त हो तो script न अटके
+            throw Error("64-bit AutoHotkey required")
+        try {                                            ; newer UIA: a time limit per call, so the script doesn't hang when the app is busy
             o := ComObject("{e22ad333-b25f-460c-83d0-0581107395c9}", "{34723aff-0c9d-49d0-9896-7ab52df8cd8a}")
             ComCall(61, o, "uint", 1500)                 ; ConnectionTimeout (ms)
             ComCall(63, o, "uint", 2500)                 ; TransactionTimeout (ms)
@@ -413,7 +413,7 @@ class UIA {
         }
         this.walker := this.Get(16, this.obj)           ; RawViewWalker
     }
-    ; COM call जिसका आख़िरी (out) parameter एक interface है: उसे लपेटकर लौटाओ (न मिले तो 0)
+    ; COM call whose last (out) parameter is an interface: wrap and return it (0 if none)
     static Get(idx, obj, args*) {
         BC(CUR_CTX "|G" idx)
         args.Push("ptr*", &p := 0)
@@ -442,7 +442,7 @@ class UIA {
         return out
     }
 
-    ; शर्त: संख्या वाला गुण (जैसे control का प्रकार) = val
+    ; condition: numeric property (e.g. control type) = val
     static CondInt(propId, val) {
         this.Init()
         v := Buffer(24, 0)
@@ -450,7 +450,7 @@ class UIA {
         NumPut("int", val, v, 8)
         return this.Get(23, this.obj, "int", propId, "ptr", v)
     }
-    ; शर्त: text वाला गुण (जैसे नाम) = str
+    ; condition: text property (e.g. name) = str
     static CondStr(propId, str) {
         this.Init()
         v := Buffer(24, 0)
@@ -464,7 +464,7 @@ class UIA {
         }
     }
 
-    ; ----- element के गुण -----
+    ; ----- element properties -----
     static Str(el, idx) {
         BC(CUR_CTX "|S" idx)
         ComCall(idx, el, "ptr*", &b := 0)
@@ -494,7 +494,7 @@ class UIA {
         return {l: NumGet(r, 0, "int"), t: NumGet(r, 4, "int"), r: NumGet(r, 8, "int"), b: NumGet(r, 12, "int")}
     }
 
-    ; ----- patterns (button दबाना, text पढ़ना) -----
+    ; ----- patterns (pressing buttons, reading text) -----
     static Pattern(el, patternId, iid) {
         if !this.guids.Has(iid) {
             g := Buffer(16, 0)
@@ -511,7 +511,7 @@ class UIA {
         }
         return p ? ComValue(13, p) : 0
     }
-    ; button "दबाओ": Chromium हर button पर इनमें से एक ही pattern देता है, इसलिए जो मिले वही
+    ; "press" a button: Chromium exposes only one of these patterns per button, so use whichever exists
     static Press(el) {
         p := this.Pattern(el, 10000, this.IID_INVOKE)
         if p {
@@ -551,8 +551,8 @@ class UIA {
 }
 
 ; =====================================================================
-; Microphone का स्तर (सिर्फ कितनी ज़ोर की आवाज़ है; आवाज़ खुद न पढ़ी जाती है, न रखी जाती है)
-; इससे पता चलता है कि बोला जा रहा है पर app शब्द नहीं दिखा रहा
+; Microphone level (only how loud the sound is; the audio itself is never read or stored)
+; This shows when someone is speaking but the app isn't showing any words
 ; =====================================================================
 class Mic {
     static meters := 0
@@ -564,7 +564,7 @@ class Mic {
             en := ComObject("{BCDE0395-E52F-467C-8E3D-C4579291692E}", "{A95664D2-9614-4F35-A746-DE8DB63617E6}")
             iid := Buffer(16, 0)
             DllCall("ole32\CLSIDFromString", "wstr", "{C02216F6-8C67-4B5B-9D00-D008E73E0064}", "ptr", iid, "hresult")
-            try {                                                         ; Windows का default microphone
+            try {                                                         ; Windows' default microphone
                 ComCall(4, en, "int", 1, "int", 0, "ptr*", &pdef := 0)    ; GetDefaultAudioEndpoint(capture, console)
                 if pdef {
                     ddev := ComValue(13, pdef)
@@ -592,7 +592,7 @@ class Mic {
         }
     }
     static Count() => IsObject(this.meters) ? this.meters.Length : 0
-    ; सभी microphones में सबसे ऊँचा स्तर (0..1); meter न हो तो -1
+    ; highest level across all microphones (0..1); -1 if no meter
     static Peak() {
         if !IsObject(this.meters)
             this.Init()
@@ -608,7 +608,7 @@ class Mic {
         }
         return mx
     }
-    ; सिर्फ default microphone का स्तर; न हो तो -1
+    ; level of the default microphone only; -1 if none
     static DefPeak() {
         if !this.defMeter
             return -1
@@ -621,8 +621,8 @@ class Mic {
 }
 
 ; =====================================================================
-; app की window चुनना, और उसमें composer (text box + buttons) ढूँढना
-; हर जगह tg = {app: ऊपर की सूची वाला app, hwnd: उसकी window}
+; Picking the app window, and finding its composer (text box + buttons)
+; Everywhere: tg = {app: an app from the list above, hwnd: its window}
 ; =====================================================================
 InList(arr, v) {
     for x in arr
@@ -631,7 +631,7 @@ InList(arr, v) {
     return false
 }
 
-; fn() कुछ लौटाए तब तक रुको (ज़्यादा से ज़्यादा timeout ms)
+; wait until fn() returns something (at most timeout ms)
 WaitFor(fn, timeout, interval := 40) {
     t0 := A_TickCount
     Loop {
@@ -646,7 +646,7 @@ WaitFor(fn, timeout, interval := 40) {
     }
 }
 
-; app की main window (सबसे ऊपर वाली), न हो तो 0
+; the app's main window (topmost), 0 if none
 AppWin(app) {
     try {
         for h in WinGetList(app.win)
@@ -656,14 +656,14 @@ AppWin(app) {
     return 0
 }
 
-; push-to-talk / scroll किस app में जाए: जिसकी window सबसे ऊपर है (minimize की हुई सबसे बाद में)
+; which app push-to-talk / scroll goes to: the one whose window is highest in z-order (minimized ones last)
 PickTarget(fresh := false) {
     static last := 0, lastT := 0
     if !fresh && last && (A_TickCount - lastT < 300) && WinExist(last.hwnd)
         return last
     order := Map()
     try {
-        for i, h in WinGetList()                         ; सारी windows, ऊपर से नीचे के क्रम में
+        for i, h in WinGetList()                         ; all windows, top to bottom
             order[h] := i
     }
     best := 0
@@ -687,7 +687,7 @@ PickTarget(fresh := false) {
     return best
 }
 
-; Chromium/Electron की accessibility tree जगाओ
+; wake up the Chromium/Electron accessibility tree
 ActivateA11y(hwnd) {
     try PostMessage(0x3D, 0, 1, , hwnd)
     try {
@@ -696,7 +696,7 @@ ActivateA11y(hwnd) {
     }
 }
 
-; शर्त: Button जिसका नाम इनमें से कोई हो (एक बार बनकर याद रहती है)
+; condition: a Button whose name is any of these (built once, then cached)
 ButtonCond(names) {
     static cache := Map()
     key := ""
@@ -712,14 +712,14 @@ ButtonCond(names) {
     }
     return cache[key]
 }
-; दिए गए नामों में से किसी भी नाम का पहला Button: {el, name} या 0
+; first Button with any of the given names: {el, name} or 0
 FindButton(root, names) {
     if !names.Length
         return 0
     el := UIA.FindFirst(root, ButtonCond(names))
     return el ? {el: el, name: UIA.GetName(el)} : 0
 }
-; वही, पूरी window में; app व्यस्त हो या जवाब न दे तो 0 (error नहीं)
+; same, across the whole window; 0 if the app is busy or not responding (no error)
 Btn(tg, names) {
     try {
         return FindButton(UIA.FromHandle(tg.hwnd), names)
@@ -728,7 +728,7 @@ Btn(tg, names) {
     }
 }
 
-; शर्त: app का text box (control के प्रकार से)
+; condition: the app's text box (by control type)
 EditCond(app) {
     static cache := Map()
     if !cache.Has(app.name) {
@@ -742,7 +742,7 @@ EditCond(app) {
     return cache[app.name]
 }
 
-; Claude: mic button से ऊपर चढ़कर वह डिब्बा जिसमें text box भी है
+; Claude: climb up from the mic button to the container that also holds the text box
 ComposerByMic(tg) {
     app := tg.app
     d := FindButton(UIA.FromHandle(tg.hwnd), app.any)
@@ -760,9 +760,9 @@ ComposerByMic(tg) {
     return 0
 }
 
-; Antigravity: text box से ऊपर चढ़कर वह डिब्बा जिसका id app.boxId है (mic छुपा हो तब भी मिलता है)।
-; (उस डिब्बे को सीधे id से खोजने पर FindAll कुछ नहीं लौटाता, इसलिए text box से ऊपर चढ़ते हैं)
-; कई chat खुले हों तो: जो record कर रहा है > जिसके text box में cursor है > पहला
+; Antigravity: climb up from the text box to the container whose id is app.boxId (works even when the mic is hidden).
+; (Searching for that container by id directly makes FindAll return nothing, so we climb up from the text box)
+; If several chats are open: the one recording > the one whose text box has the cursor > the first
 ComposerByBox(tg) {
     app := tg.app
     best := 0
@@ -781,10 +781,10 @@ ComposerByBox(tg) {
                 }
             }
             if !box
-                continue                                 ; कोई और text box (search, comment…)
+                continue                                 ; some other text box (search, comment…)
             r := UIA.Rect(box)
             if (r.r - r.l < 100) || (r.b - r.t < 20)
-                continue                                 ; छुपा हुआ
+                continue                                 ; hidden
             d := FindButton(box, app.any)
             rank := (d && InList(app.rec, d.name)) ? 3 : (UIA.HasFocus(ed) ? 2 : 1)
             if (rank > bestRank) {
@@ -796,7 +796,7 @@ ComposerByBox(tg) {
     return best
 }
 
-; {dEl, dname, box, edit} या 0 (dEl = mic button, न दिखे तो 0); wait > 0 हो तो tree जगाकर दोबारा कोशिश
+; {dEl, dname, box, edit} or 0 (dEl = mic button, 0 if not visible); if wait > 0, wake the tree and retry
 GetComposer(tg, wait := 0) {
     t0 := A_TickCount
     Loop {
@@ -812,7 +812,7 @@ GetComposer(tg, wait := 0) {
     }
 }
 
-; वही composer दोबारा: Antigravity में पहले उसी डिब्बे के अंदर (ताकि बीच में दूसरा chat न पकड़ ले)
+; the same composer again: in Antigravity, look inside the same container first (so we don't grab a different chat)
 Reget(tg, ui, wait := 0) {
     if ui && (tg.app.boxId != "") {
         try {
@@ -826,7 +826,7 @@ Reget(tg, ui, wait := 0) {
     return GetComposer(tg, wait)
 }
 
-; text box में लिखा हुआ (element पुराना पड़ गया हो तो error फेंकता है)
+; text in the text box (throws if the element has gone stale)
 EditText(edit) => Trim(UIA.Value(edit), " `t`r`n")
 
 EnabledSend(app, box) {
@@ -834,7 +834,7 @@ EnabledSend(app, box) {
     return (d && UIA.Enabled(d.el)) ? d.el : 0
 }
 
-; composer में क्या है। Antigravity में text न पढ़ा जाए पर app खुद Send चालू दिखाए, तो "?" (यानी खाली नहीं)
+; what's in the composer. If Antigravity's text can't be read but the app itself shows Send enabled, return "?" (i.e. not empty)
 Content(tg, ui) {
     txt := EditText(ui.edit)
     if (txt = "") && tg.app.sendProxy && FindButton(ui.box, tg.app.idle) && EnabledSend(tg.app, ui.box)
@@ -861,7 +861,7 @@ RestoreWin(prevWin, hwnd) {
     }
 }
 
-; app आगे लाओ और cursor उसके text box में रखो; पक्का हो जाए तभी true (तभी उस app को keys भेजना सुरक्षित है)
+; bring the app forward and put the cursor in its text box; true only once confirmed (only then is it safe to send keys to the app)
 FocusEdit(tg, ui) {
     try {
         if !EnsureActive(tg.hwnd)
@@ -874,16 +874,16 @@ FocusEdit(tg, ui) {
     return false
 }
 
-; button दबाना: पहले app की window आगे लाओ। (पीछे पड़ी window का button दबाने पर UI Automation का call
-; तब तक नहीं लौटा जब तक आगे वाली window नहीं बदली: script 37 मिनट अटकी रही थी।) आगे न आ पाए तो दबाओ ही मत।
+; pressing a button: first bring the app window forward. (Pressing a button in a background window made the UI Automation call
+; not return until the foreground window changed: the script hung for 37 minutes.) If it can't be brought forward, don't press at all.
 PressOn(tg, el) {
     if !EnsureActive(tg.hwnd)
         return ""
     return UIA.Press(el)
 }
 
-; mic button की अभी की हालत: "rec" (record हो रहा है) / "idle" (रुका है) / "" (mic button दिख ही नहीं रहा)
-; याद रखे हुए button पर तभी भरोसा जब वह "record हो रहा है" कहे; वरना composer के डिब्बे में ताज़ा ढूँढो, आख़िर में पूरी window में
+; current state of the mic button: "rec" (recording) / "idle" (stopped) / "" (mic button not visible at all)
+; trust the remembered button only if it says "recording"; otherwise search the composer container afresh, finally the whole window
 MicState(tg, ui) {
     app := tg.app
     if ui {
@@ -906,7 +906,7 @@ MicState(tg, ui) {
     return d ? (InList(app.rec, d.name) ? "rec" : "idle") : ""
 }
 
-; गड़बड़ के समय composer के आसपास क्या दिख रहा है (buttons और छोटी सूचनाएँ): वजह समझने के लिए log में जाता है
+; what's visible around the composer when something goes wrong (buttons and short notices): goes to the log to help find the cause
 Snapshot(tg, ui) {
     static cond := 0
     out := ""
@@ -917,7 +917,7 @@ Snapshot(tg, ui) {
             cond := UIA.CondOr(UIA.CondInt(30003, 50000), UIA.CondOr(UIA.CondInt(30003, 50020), UIA.CondInt(30003, 50017)))
         top := ui.box
         br := UIA.Rect(ui.box)
-        Loop 3 {                                         ; composer से 3 स्तर ऊपर तक, जब तक डिब्बा बहुत बड़ा न हो जाए
+        Loop 3 {                                         ; up to 3 levels above the composer, until the container gets too big
             p := UIA.Parent(top)
             if !p
                 break
@@ -940,11 +940,11 @@ Snapshot(tg, ui) {
             }
         }
     }
-    return (out = "") ? "" : (" | आसपास: " out)
+    return (out = "") ? "" : (" | nearby: " out)
 }
 
-; हर तरह के text box के लिए याद (registry में): n = कितनी बार बोलते-बोलते text आता दिखा,
-; d = आवाज़ से text दिखने तक की सबसे लंबी देरी (ms), p = बोलते समय mic का सामान्य ऊँचा स्तर (x1000)
+; Per-text-box memory (in the registry): n = how many times text was seen arriving while speaking,
+; d = longest delay from sound to text appearing (ms), p = typical peak mic level while speaking (x1000)
 CalGet(surf) {
     try {
         p := StrSplit(RegGet("cal:" surf), "|")
@@ -961,7 +961,7 @@ CalAdd(surf, delay, peak) {
     try RegWrite(Min(c.n + 1, 99) "|" Max(delay, Round(c.d * 0.9)) "|" Round(pk * 1000), "REG_SZ", REGKEY, "cal:" surf)
 }
 
-; accessibility tree को जगाए रखो ताकि CapsLock दबाते ही तुरंत चले
+; keep the accessibility tree awake so CapsLock works instantly
 SetTimer(KeepWarm, 20000)
 KeepWarm() {
     if PTT_ACTIVE
@@ -984,7 +984,7 @@ KeepWarm() {
 ; Push-to-talk
 ; =====================================================================
 SetCapsLockState("AlwaysOff")
-SetKeyDelay(10, 5)                      ; KeySend (SendEvent) की चाल
+SetKeyDelay(10, 5)                      ; speed of KeySend (SendEvent)
 
 *CapsLock:: {
     global CAPS_HK_TICK := A_TickCount
@@ -994,11 +994,11 @@ SetKeyDelay(10, 5)                      ; KeySend (SendEvent) की चाल
         PushToTalk()
 }
 
-; Hotkeys की शर्तें window से रखी हैं, expression (#HotIf …) से नहीं। Expression वाली शर्त हर बार script के
-; main हिस्से से पुछवाई जाती है; वह व्यस्त हो तो keyboard hook अटकता है, और ऐसा होने पर Windows hook को
-; चुपचाप हटा देता है: तब CapsLock समेत कोई hotkey नहीं चलती। window वाली शर्त hook खुद तुरंत जाँच लेता है।
-; push-to-talk चलते समय एक (screen से बाहर रखी) निशान-window दिखती रहती है; Esc की शर्त वही है।
-; (शर्त उस window के नंबर से है, नाम से नहीं: नाम पूछने के लिए भी hook को main हिस्से का इंतज़ार करना पड़ता।)
+; Hotkey conditions are window-based, not expressions (#HotIf …). An expression condition is evaluated by the script's
+; main thread every time; if that thread is busy, the keyboard hook stalls, and when that happens Windows
+; silently removes the hook: then no hotkey works, CapsLock included. A window condition is checked by the hook itself, instantly.
+; While push-to-talk is running, a marker window (placed off-screen) exists; that is the Esc condition.
+; (The condition uses that window's handle, not its title: looking up a title would also make the hook wait for the main thread.)
 PTT_MARK := Gui("+ToolWindow -Caption +Disabled", "PTT-ACTIVE-MARK")
 PttMark(on) {
     try {
@@ -1010,7 +1010,7 @@ PttMark(on) {
 }
 MarkShown() => WinExist("ahk_id " PTT_MARK.Hwnd) ? 1 : 0
 HotIfWinExist("ahk_id " PTT_MARK.Hwnd)
-Hotkey("*Esc", EscCancel)               ; बोलते / भेजते समय Esc = रद्द
+Hotkey("*Esc", EscCancel)               ; Esc while speaking / sending = cancel
 HotIf()
 EscCancel(*) {
     global PTT_CANCEL := true
@@ -1036,14 +1036,14 @@ PushToTalk() {
                 DoPushToTalk(queued)
             } catch as e {
                 Log("PTT error: " e.Message " | what=" e.What " | extra=" e.Extra " | line=" e.Line, true)
-                Status("✗ push-to-talk में error (debug.log)", 2500)
+                Status("✗ push-to-talk error (see debug.log)", 2500)
                 Beep("fail")
             }
             ReleaseHeldKeys()
             Marker("")
-            if !(PTT_QUEUED && KeyHeld())           ; CapsLock दोबारा दबाकर रखा है? तो तुरंत अगला
+            if !(PTT_QUEUED && KeyHeld())           ; CapsLock pressed and held again? then start the next one immediately
                 break
-            Log("PTT: पिछला खत्म होते ही अगला शुरू (CapsLock पहले से दबा था)")
+            Log("PTT: next one started right after the previous (CapsLock was already held)")
         }
         PTT_PHASE := "wait"
         Ctx("ptt:keywait")
@@ -1059,22 +1059,22 @@ PushToTalk() {
     }
 }
 
-; CapsLock अब भी दबा है (Esc से रद्द किया, या 5 मिनट पूरे हुए) तो छूटने तक रुको, वरना दबी key का auto-repeat नया
-; push-to-talk शुरू कर देगा। key का छूटना hook से छूट गया हो तो raw input से पता चलता है; तब hook ताज़ा करके आगे बढ़ो।
+; If CapsLock is still held (cancelled with Esc, or the 5 minutes ran out), wait for release; otherwise the held key's auto-repeat
+; would start a new push-to-talk. If the hook missed the release, raw input tells us; then refresh the hook and move on.
 WaitCapsUp() {
     if SIM_UNTIL
         return
-    Loop 1200 {                                      ; ज़्यादा से ज़्यादा 10 मिनट
+    Loop 1200 {                                      ; at most 10 minutes
         if KeyWait("CapsLock", "T0.5")
             return
         if RAW.ok && !RAW.down && (RAW.up > PTT_T0) && (A_TickCount - RAW.up > 250)
             break
     }
-    Log("CapsLock छूटने का पता hook से नहीं चला: hook ताज़ा किया", true)
+    Log("hook didn't report the CapsLock release: hook refreshed", true)
     try InstallKeybdHook(true, true)
 }
 
-; dictation shortcut दबा रह गया हो तो छोड़ो (Ctrl अटका न रहे)
+; if the dictation shortcut is still held down, release it (so Ctrl doesn't stay stuck)
 ReleaseHeldKeys(*) {
     global KEYS_HELD
     if (KEYS_HELD != "") {
@@ -1086,8 +1086,8 @@ ReleaseHeldKeys(*) {
 }
 OnExit(ReleaseHeldKeys)
 
-; हमारी शुरू की हुई dictation का बंद होना पक्का न हुआ हो तो बंद करो (mic खुला न रहे);
-; app की tree न दिखे तो 20 सेकंड तक दोबारा कोशिश
+; if dictation we started was not confirmed stopped, stop it (so the mic doesn't stay open);
+; if the app's tree isn't visible, keep retrying for 20 seconds
 SafetyStop() {
     global PTT_REC
     static tries := 0
@@ -1103,10 +1103,10 @@ SafetyStop() {
             sb := Btn(tg, tg.app.rec)
             if sb {
                 prevWin := WinExist("A")
-                Log("safety[" tg.app.name "]: dictation चालू रह गई थी, बंद की [" sb.name "]: " PressOn(tg, sb.el), true)
+                Log("safety[" tg.app.name "]: dictation was left running, stopped it [" sb.name "]: " PressOn(tg, sb.el), true)
                 RestoreWin(prevWin, tg.hwnd)
             } else if !Btn(tg, tg.app.idle) && !tg.app.finalizes && (tries < 10) {
-                done := false                            ; न चालू दिखी, न बंद: tree अभी नहीं दिख रही
+                done := false                            ; shows neither running nor stopped: the tree isn't visible yet
             }
         }
     }
@@ -1120,8 +1120,8 @@ SafetyStop() {
     }
 }
 
-; mic button "record हो रहा है" दिखाए तब तक रुको। 1 = शुरू हो गई, 0 = नहीं हुई (button अब भी रुका हुआ दिख रहा है),
-; -1 = पता नहीं (button दिख ही नहीं रहा: तब अंदाज़े से दोबारा कुछ नहीं दबाना, वरना चालू recording बंद हो सकती है)
+; wait until the mic button shows "recording". 1 = started, 0 = didn't (button still shows stopped),
+; -1 = unknown (button not visible: then don't press anything again on a guess, or a running recording might get stopped)
 WaitRec(tg, box, timeout) {
     app := tg.app
     t0 := A_TickCount
@@ -1133,7 +1133,7 @@ WaitRec(tg, box, timeout) {
             if d
                 st := InList(app.rec, d.name) ? 1 : 0
         }
-        if (st = -1) && Btn(tg, app.rec)                 ; डिब्बा बदल गया हो सकता है: पूरी window में देखो
+        if (st = -1) && Btn(tg, app.rec)                 ; the container may have changed: look in the whole window
             st := 1
         if (st = 1)
             return 1
@@ -1145,7 +1145,7 @@ WaitRec(tg, box, timeout) {
     return st
 }
 
-; रुका हुआ (idle) mic button: box दिया हो तो उसी composer में, वरना पूरी window में
+; the stopped (idle) mic button: in that composer if box is given, otherwise in the whole window
 IdleBtn(tg, box := 0) {
     if box {
         try {
@@ -1154,7 +1154,7 @@ IdleBtn(tg, box := 0) {
     }
     return Btn(tg, tg.app.idle)
 }
-; recording रुक गई? idle mic दिख रहा है; या (Antigravity जैसे app में, जो रुकने के बाद कुछ देर "finalize" करता है) रुकने वाला button हट गया है
+; did recording stop? idle mic is visible; or (in an app like Antigravity, which "finalizes" for a while after stopping) the stop button is gone
 Stopped(tg, box := 0) {
     if IdleBtn(tg, box)
         return true
@@ -1162,7 +1162,7 @@ Stopped(tg, box := 0) {
 }
 WaitIdle(tg, timeout, box := 0) => WaitFor(() => Stopped(tg, box), timeout)
 
-; composer खाली हो जाए (यानी message चला गया) तब तक रुको
+; wait until the composer is empty (i.e. the message was sent)
 WaitCleared(tg, ui, timeout) {
     t0 := A_TickCount
     Loop {
@@ -1182,8 +1182,8 @@ WaitCleared(tg, ui, timeout) {
     }
 }
 
-; लौटाता है कैसे शुरू हुई: "uia" (button), "keys" (shortcut की tap), "hold" (shortcut दबाकर), "already", या ""
-; key दबाकर रखने पर Claude लंबी dictation बीच में बंद कर देता है, इसलिए वह सिर्फ आख़िरी रास्ता है
+; returns how it started: "uia" (button), "keys" (shortcut tap), "hold" (shortcut held), "already", or ""
+; holding the key makes Claude cut long dictations short, so that is only the last resort
 StartDictation(tg, ui) {
     global KEYS_HELD
     app := tg.app
@@ -1201,10 +1201,10 @@ StartDictation(tg, ui) {
     }
     holdStyle := (app.holdName != "") && (ui.dname = app.holdName)
     Loop 2 {
-        ; आम तौर पर पहले button, फिर shortcut की tap; "Press and hold…" वाले chat में उल्टा क्रम
+        ; usually button first, then shortcut tap; reverse order in the "Press and hold…" chat
         r := 0
         if ((A_Index = 1) = holdStyle) {
-            if FocusEdit(tg, ui) {                       ; shortcut तभी, जब cursor पक्का इसी text box में हो
+            if FocusEdit(tg, ui) {                       ; shortcut only when the cursor is definitely in this text box
                 KeySend(app.keys)
                 r := WaitRec(tg, ui.box, app.startWait)
                 if (r = 1)
@@ -1216,7 +1216,7 @@ StartDictation(tg, ui) {
             if (r = 1)
                 return "uia"
         }
-        if (r < 0)                                       ; mic button गायब: हालत पता नहीं, दोबारा कुछ मत दबाओ
+        if (r < 0)                                       ; mic button vanished: state unknown, don't press anything again
             return ""
     }
     if holdStyle && FocusEdit(tg, ui) {
@@ -1230,8 +1230,8 @@ StartDictation(tg, ui) {
     return ""
 }
 
-; लौटाता है true अगर dictation का बंद होना पक्का हो गया
-; preferKeys: shortcut की tap से शुरू हुई थी तो पहले उसी से बंद करो
+; returns true if dictation is confirmed stopped
+; preferKeys: if it was started with a shortcut tap, stop it the same way first
 StopDictation(tg, preferKeys := false, ui := 0) {
     app := tg.app
     if DRY_RUN
@@ -1244,7 +1244,7 @@ StopDictation(tg, preferKeys := false, ui := 0) {
     }
     sb := WaitFor(() => Btn(tg, app.rec), 500)
     Loop 2 {
-        if !sb                                           ; चालू नहीं दिख रही: बंद है तो ठीक, वरना और कुछ मत दबाओ
+        if !sb                                           ; not showing as running: fine if stopped, otherwise don't press anything else
             return Stopped(tg, box)
         if ((A_Index = 1) = preferKeys) && ui && FocusEdit(tg, ui) {
             KeySend(app.keys)
@@ -1255,12 +1255,12 @@ StopDictation(tg, preferKeys := false, ui := 0) {
             return true
         sb := Btn(tg, app.rec)
     }
-    Log("PTT: dictation बंद होना पक्का नहीं हुआ", true)
+    Log("PTT: could not confirm that dictation stopped", true)
     return false
 }
 
-; रद्द, app के अपने तरीके से (तब बोला हुआ box में आता ही नहीं):
-; Claude में "Cancel dictation" button; Antigravity में text box पर Esc
+; cancel, the app's own way (then the dictated text never reaches the box):
+; Claude: the "Cancel dictation" button; Antigravity: Esc in the text box
 CancelDictation(tg, ui) {
     app := tg.app
     if DRY_RUN
@@ -1281,7 +1281,7 @@ CancelDictation(tg, ui) {
     return false
 }
 
-; box में आया text मिटाओ (text box पर focus पक्का होने पर ही)
+; clear the text that came into the box (only once focus on the text box is confirmed)
 ClearComposer(tg, ui) {
     try {
         if DRY_RUN || (EditText(ui.edit) = "")
@@ -1291,13 +1291,13 @@ ClearComposer(tg, ui) {
     }
 }
 
-; लौटाता है "uia" (Send button), "enter", या ""
+; returns "uia" (Send button), "enter", or ""
 SendComposer(tg, ui) {
     app := tg.app
     if DRY_RUN
         return ""
-    focused := FocusEdit(tg, ui)                         ; app आगे, cursor text box में
-    busyNow := Btn(tg, app.busy) ? true : false          ; app जवाब दे रहा है: Send button की जगह Stop होता है, उसका ज़्यादा इंतज़ार बेकार
+    focused := FocusEdit(tg, ui)                         ; app in front, cursor in the text box
+    busyNow := Btn(tg, app.busy) ? true : false          ; app is replying: Stop replaces the Send button, so waiting long for Send is pointless
     b := WaitFor(() => EnabledSend(app, ui.box), busyNow ? 500 : 2500, 80)
     if b {
         try {
@@ -1308,7 +1308,7 @@ SendComposer(tg, ui) {
         if WaitCleared(tg, ui, app.clearWait)
             return "uia"
     }
-    if app.enterSends && focused {                       ; दूसरा तरीका: Enter (cursor text box में पक्का हो तभी)
+    if app.enterSends && focused {                       ; fallback: Enter (only if the cursor is definitely in the text box)
         try {
             if UIA.HasFocus(ui.edit) {
                 KeySend("{Enter}")
@@ -1320,7 +1320,7 @@ SendComposer(tg, ui) {
     return ""
 }
 
-; app जवाब दे रहा हो और भेजना न हो पाए, तो खत्म होते ही अपने आप भेजो
+; if the app is replying and sending fails, send automatically as soon as it finishes
 StartPending(tg) {
     global PENDING := {tg: tg, t0: A_TickCount}
     SetTimer(PendingTick, 800)
@@ -1341,12 +1341,12 @@ PendingTick() {
         ui := GetComposer(tg)
         if ui {
             if (A_TickCount - PENDING.t0 > 300000) || (EditText(ui.edit) = "") {
-                CancelPending()                          ; बहुत देर हो गई, या user ने खुद भेज/मिटा दिया
+                CancelPending()                          ; too long, or the user sent/cleared it themselves
             } else if EnabledSend(tg.app, ui.box) {
                 prevWin := WinExist("A")
                 if SendComposer(tg, ui) {
-                    Log("pending: भेज दिया")
-                    Status("✓ भेज दिया", 1200)
+                    Log("pending: sent")
+                    Status("✓ sent", 1200)
                     CancelPending()
                 }
                 RestoreWin(prevWin, tg.hwnd)
@@ -1356,7 +1356,7 @@ PendingTick() {
     Ctx(prev)
 }
 
-; शुरू न होने पर log के लिए: उस पल की हालत
+; for the log when starting fails: the state at that moment
 StartWhy(tg, ui, textBefore) {
     s := " | act=" (WinActive(tg.hwnd) ? 1 : 0)
     if ui {
@@ -1366,8 +1366,8 @@ StartWhy(tg, ui, textBefore) {
     return s
 }
 
-; क्या यह text अभी-अभी message बनकर chat में जा चुका है? (Claude के project chat में भेजे हुए हर message के पास
-; "Show message actions for You said: …" नाम का button होता है)
+; Has this text just been sent as a message to the chat? (In Claude's project chat every sent message has
+; a button named "Show message actions for You said: …")
 SentCheck(tg, text) {
     if (tg.app.name != "Claude")
         return false
@@ -1396,11 +1396,11 @@ DoPushToTalk(queued := false) {
     TRACE_T0 := t0
     MISSED_UP := false
     dry := DRY_RUN
-    tag := dry ? "(जाँच) " : ""
+    tag := dry ? "(test) " : ""
     Ctx("ptt:pick")
     tg := PickTarget(true)
     if !tg {
-        Status("Claude / Antigravity की window नहीं मिली", 2000)
+        Status("Claude / Antigravity window not found", 2000)
         return
     }
     app := tg.app
@@ -1413,20 +1413,20 @@ DoPushToTalk(queued := false) {
     if FOCUS_APP
         EnsureActive(tg.hwnd)
 
-    ; ---------- शुरू ----------
+    ; ---------- start ----------
     Ctx("ptt:start")
-    how := ""                                            ; log के लिए: कैसे-कैसे शुरू हुई
+    how := ""                                            ; for the log: how it was started (all attempts)
     textBefore := ""
     ui := GetComposer(tg)
-    if !ui && !Btn(tg, app.rec) {                        ; app की tree सोई हो सकती है: CapsLock दबा रहने तक जगाते रहो
-        Status(tag "… " app.name " तैयार हो रहा है")
+    if !ui && !Btn(tg, app.rec) {                        ; the app's tree may be asleep: keep waking it while CapsLock is held
+        Status(tag "… " app.name " getting ready")
         tw := A_TickCount
         while !ui && KeyHeld() && (A_TickCount - tw < 15000)
             ui := GetComposer(tg, 400)
     }
     tries := 0
     told := false
-    startName := ""                                      ; शुरू करते समय mic button का नाम (किस तरह का text box है)
+    startName := ""                                      ; mic button name at start (tells which kind of text box this is)
     Loop {
         tries += 1
         if ui {
@@ -1438,13 +1438,13 @@ DoPushToTalk(queued := false) {
         }
         if (how != "") || !KeyHeld() || (A_TickCount - t0 > 30000)
             break
-        ; शुरू नहीं हुई और CapsLock अब भी दबा है: beep से बताओ (ताकि user खाली हवा में न बोलता रहे) और दोबारा कोशिश करो
-        Ev("शुरू नहीं हुई #" tries (ui ? (" mic=[" ui.dname "]") : " (mic नहीं मिला)"))
+        ; didn't start and CapsLock is still held: beep to say so (so the user doesn't keep talking into thin air) and retry
+        Ev("did not start #" tries (ui ? (" mic=[" ui.dname "]") : " (mic not found)"))
         if !told {
             told := true
-            Status("✗ " app.name ": dictation शुरू नहीं हुई — दबाए रखो, दोबारा कोशिश कर रहा हूँ…")
+            Status("✗ " app.name ": dictation did not start — keep holding, retrying…")
             Beep("fail")
-            Log("PTT[" app.name "]: पहली कोशिश में शुरू नहीं हुई" StartWhy(tg, ui, textBefore) Snapshot(tg, ui), true)
+            Log("PTT[" app.name "]: did not start on the first try" StartWhy(tg, ui, textBefore) Snapshot(tg, ui), true)
         }
         tw := A_TickCount
         while KeyHeld() && (A_TickCount - tw < 3000)
@@ -1454,9 +1454,9 @@ DoPushToTalk(queued := false) {
         ui := GetComposer(tg, 400)
     }
     msStart := A_TickCount - t0
-    if (how = "") {                                      ; अंदाज़े से कोई key नहीं भेजनी: app में कुछ और खुला हो सकता है
-        Log("PTT[" app.name "]: " (ui ? "dictation शुरू नहीं हुई" : "mic button नहीं मिला") " tries=" tries StartWhy(tg, ui, textBefore) " (+" msStart "ms)" (told ? "" : Snapshot(tg, ui)), true)
-        Status(ui ? ("✗ " app.name ": dictation शुरू नहीं हुई") : ("✗ " app.name " में mic button नहीं मिला"), 2500)
+    if (how = "") {                                      ; never send keys on a guess: something else may be open in the app
+        Log("PTT[" app.name "]: " (ui ? "dictation did not start" : "mic button not found") " tries=" tries StartWhy(tg, ui, textBefore) " (+" msStart "ms)" (told ? "" : Snapshot(tg, ui)), true)
+        Status(ui ? ("✗ " app.name ": dictation did not start") : ("✗ " app.name ": mic button not found"), 2500)
         if !told
             Beep("fail")
         Marker("")
@@ -1464,27 +1464,27 @@ DoPushToTalk(queued := false) {
         return
     }
     if told || queued
-        Beep("ok")                                       ; देर से शुरू हुई: बता दो कि अब सुन रहा है
-    Ev("शुरू " how)
-    method := how                                        ; आख़िरी बार कैसे शुरू हुई
-    if ui && (how != "already") && !dry {                ; शुरू होने के बाद का mic button (नाम बदल चुका है) पकड़ लो
+        Beep("ok")                                       ; started late: signal that it is listening now
+    Ev("started " how)
+    method := how                                        ; how it was started the last time
+    if ui && (how != "already") && !dry {                ; grab the mic button as it is after starting (its name has changed)
         ui2 := Reget(tg, ui)
         if ui2
             ui := ui2
     }
 
-    ; ---------- बोलना ----------
+    ; ---------- speaking ----------
     PTT_REC := true
     PTT_PHASE := "hold"
     baseLen := StrLen(textBefore)
     Marker("hold", tg, baseLen)
     Ctx("ptt:hold")
-    Status(tag "● " app.name ": बोलो…")
+    Status(tag "● " app.name ": speak…")
     Mic.Init()
-    for i, nm in app.rec                                 ; पहले से चल रही थी: record वाले नाम से रुके हुए वाला नाम
+    for i, nm in app.rec                                 ; already running: map the recording name back to the stopped name
         if (nm = startName) && (i <= app.idle.Length)
             startName := app.idle[i]
-    surf := app.name "/" ((startName = "") ? "?" : startName)   ; किस तरह का text box (हर एक का व्यवहार अलग याद रखा जाता है)
+    surf := app.name "/" ((startName = "") ? "?" : startName)   ; which kind of text box (each one's behaviour is remembered separately)
     cal := CalGet(surf)
     if (dry = 3)
         cal := {n: 3, d: 500, p: 0.0}
@@ -1493,23 +1493,23 @@ DoPushToTalk(queued := false) {
     nextRep := tRec + 250
     nextCheck := tRec + 600
     lastCheck := tRec
-    misses := 0                                          ; लगातार कितनी बार mic "रुका हुआ" दिखा
-    blind := 0                                           ; लगातार कितनी बार mic button दिखा ही नहीं
+    misses := 0                                          ; how many times in a row the mic showed "stopped"
+    blind := 0                                           ; how many times in a row the mic button wasn't visible at all
     blindWarned := false
-    drops := 0                                           ; कितनी बार recording अपने आप रुकी
-    deaf := 0                                            ; कितनी बार "आवाज़ है पर शब्द नहीं" दिखा
+    drops := 0                                           ; how many times recording stopped on its own
+    deaf := 0                                            ; how many times "sound but no words" was seen
     restartFails := 0
     nextRestart := 0
     nextRefresh := 0
     textFails := 0
-    live := 0                                            ; बोलते समय box में दिखे नए अक्षर (सबसे ज़्यादा)
+    live := 0                                            ; new characters seen in the box while speaking (maximum)
     liveText := ""
     lastLen := -1
     tLastText := 0
     shown := 0
-    sessLen := RealLen(textBefore)                       ; इस recording की शुरुआत में box में कितना text था
-    tText := 0                                           ; इस recording में पहली बार नया text कब दिखा
-    tSpeech := 0                                         ; इस recording में पहली बार आवाज़ कब दिखी
+    sessLen := RealLen(textBefore)                       ; how much text was in the box when this recording started
+    tText := 0                                           ; when new text first appeared in this recording
+    tSpeech := 0                                         ; when sound was first detected in this recording
     speechMs := 0
     spTotal := 0
     wPeak := 0.0
@@ -1536,7 +1536,7 @@ DoPushToTalk(queued := false) {
         dt := Min(now - lastCheck, 1000)
         lastCheck := now
         nextCheck := now + 300
-        ; --- आवाज़ ---
+        ; --- sound ---
         if (wPeak > maxPeak)
             maxPeak := wPeak
         if (wPeak >= speechLevel) {
@@ -1546,30 +1546,30 @@ DoPushToTalk(queued := false) {
                 tSpeech := now
         }
         wPeak := 0.0
-        ; --- आगे वाली window / cursor बदला? ---
+        ; --- foreground window / cursor changed? ---
         act := WinActive(tg.hwnd) ? 1 : 0
         if (act != lastAct) {
             lastAct := act
-            Ev(act ? "app आगे" : "दूसरी window आगे")
+            Ev(act ? "app in front" : "another window in front")
         }
         if act && ui {
             foc := -1
             try foc := UIA.HasFocus(ui.edit) ? 1 : 0
             if (foc != -1) {
                 if (lastFoc != -1) && (foc != lastFoc)
-                    Ev(foc ? "cursor text box में वापस" : "cursor text box से हटा")
+                    Ev(foc ? "cursor back in text box" : "cursor left text box")
                 lastFoc := foc
             }
         }
-        ; --- recording चल रही है? ---
+        ; --- is recording running? ---
         st := MicState(tg, ui)
         if dry && (dry != 2) && (st = "idle")
             st := "rec"
         if (st = "rec") {
             misses := 0
             if blind && blindWarned {
-                Ev("mic button फिर दिखा")
-                Status(tag "● " app.name ": बोलो…")
+                Ev("mic button visible again")
+                Status(tag "● " app.name ": speak…")
             }
             blind := 0
         } else if (st = "idle") {
@@ -1577,15 +1577,15 @@ DoPushToTalk(queued := false) {
             blind := 0
         } else {
             blind += 1
-            if (blind = 7) {                             ; करीब 2 सेकंड से mic button दिख ही नहीं रहा
+            if (blind = 7) {                             ; mic button not visible for about 2 seconds
                 blindWarned := true
-                Ev("mic button नहीं दिख रहा")
-                Status("⚠ " app.name ": mic button नहीं दिख रहा — recording शायद रुक गई है")
+                Ev("mic button not visible")
+                Status("⚠ " app.name ": mic button not visible — recording may have stopped")
                 Beep("warn")
                 ActivateA11y(tg.hwnd)
             }
         }
-        if (misses >= 2) && (now >= nextRestart) {       ; दो बार लगातार रुकी दिखी: फिर से चालू करो
+        if (misses >= 2) && (now >= nextRestart) {       ; seen stopped twice in a row: start it again
             misses := 0
             ReleaseHeldKeys()
             curLen := -1
@@ -1599,15 +1599,15 @@ DoPushToTalk(queued := false) {
                 h2 := StartDictation(tg, ui)
             }
             Ctx("ptt:hold")
-            if (h2 != "already") {                       ; ("already" = चल ही रही थी, बस button बदला था)
+            if (h2 != "already") {                       ; ("already" = it was running all along, only the button changed)
                 drops += 1
-                Ev("recording रुकी len=" curLen)
+                Ev("recording stopped len=" curLen)
                 if (h2 != "") {
                     method := h2
                     how .= "+" h2
                     restartFails := 0
-                    Ev("फिर चालू " h2)
-                    Status(tag "● " app.name ": बोलो… (recording रुक गई थी, फिर चालू की)")
+                    Ev("restarted " h2)
+                    Status(tag "● " app.name ": speak… (recording had stopped, restarted it)")
                     Beep("ok")
                     tText := 0, tSpeech := 0, speechMs := 0, sessLen := 0
                     if !dry {
@@ -1619,9 +1619,9 @@ DoPushToTalk(queued := false) {
                 } else {
                     restartFails += 1
                     nextRestart := A_TickCount + ((restartFails >= 3) ? 600000 : 4000)
-                    Ev("फिर चालू नहीं हुई")
+                    Ev("restart failed")
                     if (restartFails = 1) {
-                        Status("■ " app.name " ने recording रोक दी — छोड़ो तो जो आया है वह भेज दूँगा")
+                        Status("■ " app.name " stopped the recording — release and I'll send what came through")
                         Beep("warn")
                     }
                 }
@@ -1630,7 +1630,7 @@ DoPushToTalk(queued := false) {
             nextCheck := lastCheck + 600
             continue
         }
-        ; --- box में text ---
+        ; --- text in the box ---
         cur := ""
         ok := false
         if ui {
@@ -1650,20 +1650,20 @@ DoPushToTalk(queued := false) {
                 lastLen := StrLen(cur)
                 tLastText := now
             }
-            if (n > 0) && (n != shown) {                 ; बोला हुआ box में आता दिखे तो उसकी गिनती दिखाओ
+            if (n > 0) && (n != shown) {                 ; once dictated text starts appearing in the box, show its count
                 shown := n
                 if !blindWarned && !warned
-                    Status(tag "● " app.name ": बोलो… " n)
+                    Status(tag "● " app.name ": speak… " n)
             }
             if !tText && (RealLen(cur) > sessLen) {
                 tText := now
-                Ev("text आने लगा")
+                Ev("text started arriving")
                 if tSpeech && (drops = 0) && (deaf = 0) && !dry
                     CalAdd(surf, now - tSpeech, maxPeak)
             }
         } else {
             textFails += 1
-            if (textFails >= 2) && (now >= nextRefresh) { ; text box का पता पुराना पड़ गया: दोबारा ढूँढो
+            if (textFails >= 2) && (now >= nextRefresh) { ; the text box reference went stale: look it up again
                 nextRefresh := now + 1500
                 ui2 := GetComposer(tg)
                 if ui2 {
@@ -1672,14 +1672,14 @@ DoPushToTalk(queued := false) {
                 }
             }
         }
-        ; --- app सुन रहा है? आवाज़ आ रही है पर इस recording में एक भी शब्द नहीं आया ---
-        ; (सिर्फ उन text boxes में जहाँ पहले कई बार बोलते-बोलते text आता दिख चुका है)
+        ; --- is the app listening? sound is coming in but not a single word in this recording ---
+        ; (only in text boxes where text has been seen arriving while speaking several times before)
         if !tText && tSpeech && (cal.n >= 3) && (deaf < 3) && (st = "rec") {
             if (speechMs >= 5000) && (now - tSpeech >= Max(8000, cal.d * 2 + 2000)) {
                 deaf += 1
-                Ev("सुन नहीं रहा: आवाज़ " Round(speechMs / 1000, 1) "s, शब्द 0")
+                Ev("not listening: sound " Round(speechMs / 1000, 1) "s, words 0")
                 if DEAF_RESTART && (deaf <= 2) && !dry {
-                    Status("⟳ " app.name " सुन नहीं रहा था — dictation दोबारा चालू कर रहा हूँ; आख़िरी बात दोहराओ")
+                    Status("⟳ " app.name " was not listening — restarting dictation; repeat your last sentence")
                     Beep("warn")
                     Ctx("ptt:deaf")
                     StopDictation(tg, method = "keys", ui)
@@ -1691,14 +1691,14 @@ DoPushToTalk(queued := false) {
                         ui := ui2
                         method := h2
                         how .= "~" h2
-                        Ev("दोबारा चालू " h2)
-                        Status("● " app.name ": बोलो…")
+                        Ev("restarted " h2)
+                        Status("● " app.name ": speak…")
                     } else {
-                        Ev("दोबारा चालू नहीं हुई")
+                        Ev("restart failed")
                     }
                 } else if !warned {
                     warned := true
-                    Status("⚠ " app.name " सुन नहीं रहा (आवाज़ आ रही है, शब्द नहीं आ रहे) — छोड़कर दोबारा दबाओ")
+                    Status("⚠ " app.name " is not listening (sound is coming in, no words) — release and press again")
                     Beep("warn")
                 }
                 tText := 0, tSpeech := 0, speechMs := 0, sessLen := 0
@@ -1712,23 +1712,23 @@ DoPushToTalk(queued := false) {
     PTT_PHASE := "tail"
     held := A_TickCount - tRec
     cancel := PTT_CANCEL || (held < MIN_HOLD_MS)
-    Status(tag (cancel ? "रद्द…" : "… भेज रहा हूँ"))
+    Status(tag (cancel ? "cancelled…" : "… sending"))
     Marker(cancel ? "cancel" : "released", tg, baseLen)
     Ctx("ptt:stop")
     stRel := MicState(tg, ui)
     if dry && (dry != 2) && (stRel = "idle")
         stRel := "rec"
-    Ev((cancel ? "रद्द" : "छोड़ा") " mic=" ((stRel = "") ? "?" : stRel) " live=" live ((lastLen >= 0) ? (" text=" lastLen "@-" Round((A_TickCount - tLastText) / 1000, 1) "s") : ""))
-    info := "PTT[" app.name "]" (dry ? ("(जाँच" dry " mark=" MarkShown() ")") : "") " how=" how " start=+" msStart "ms held=" held "ms" (drops ? (" drops=" drops) : "") (deaf ? (" deaf=" deaf) : "") (MISSED_UP ? " missedUp=1" : "")
+    Ev((cancel ? "cancelled" : "released") " mic=" ((stRel = "") ? "?" : stRel) " live=" live ((lastLen >= 0) ? (" text=" lastLen "@-" Round((A_TickCount - tLastText) / 1000, 1) "s") : ""))
+    info := "PTT[" app.name "]" (dry ? ("(test" dry " mark=" MarkShown() ")") : "") " how=" how " start=+" msStart "ms held=" held "ms" (drops ? (" drops=" drops) : "") (deaf ? (" deaf=" deaf) : "") (MISSED_UP ? " missedUp=1" : "")
     info .= " live=" live " pk=" (Mic.Count() ? (Round(maxPeak, 2) "/" Round(Max(defPeak, 0), 2)) : "-") " sp=" Round(spTotal / 1000) "s act=" (WinActive(tg.hwnd) ? 1 : 0)
 
-    ; ---------- बंद ----------
+    ; ---------- stop ----------
     tStop := A_TickCount
     if cancel && CancelDictation(tg, ui) {
         PTT_REC := false
         Marker("")
-        Log(info " → रद्द (app का cancel)")
-        Status(tag "रद्द: कुछ नहीं भेजा", 1500)
+        Log(info " → cancelled (app's cancel)")
+        Status(tag "cancelled: nothing sent", 1500)
         RestoreWin(prevWin, tg.hwnd)
         return
     }
@@ -1739,9 +1739,9 @@ DoPushToTalk(queued := false) {
     ui := Reget(tg, ui, 1500)
     if !ui {
         Marker("")
-        Log(info " → बंद करने के बाद text box नहीं मिला; कुछ नहीं भेजा", true)
+        Log(info " → text box not found after stopping; nothing sent", true)
         Log("  trace: " Join(TRACE, " | "), true)
-        Status("✗ text box नहीं मिला: कुछ नहीं भेजा", 3000)
+        Status("✗ text box not found: nothing sent", 3000)
         Beep("fail")
         RestoreWin(prevWin, tg.hwnd)
         return
@@ -1751,18 +1751,18 @@ DoPushToTalk(queued := false) {
         if (textBefore = "")
             ClearComposer(tg, ui)
         Marker("")
-        Log(info " → रद्द")
-        Status(tag "रद्द: कुछ नहीं भेजा", 1500)
+        Log(info " → cancelled")
+        Status(tag "cancelled: nothing sent", 1500)
         RestoreWin(prevWin, tg.hwnd)
         return
     }
 
-    ; ---------- बोला हुआ text पूरा होने तक रुको ----------
-    ; Claude: text SETTLE_MS तक न बदले तो पूरा मानो।
-    ; Antigravity: रुकने के बाद वह कुछ देर transcription पूरी करता है और तब तक mic button हटा रहता है;
-    ;   mic वापस दिखे और text ठहर जाए, तभी पूरा मानो (अधूरा text न चला जाए)।
-    ; कुछ न आए तो: mic वापस "रुका हुआ" दिखने के बाद थोड़ी मोहलत। जिस text box में बोलते-बोलते text नहीं दिखता
-    ;   (Claude का साधारण chat), वहाँ लंबी recording का text देर से आता है: मोहलत recording की लंबाई के हिसाब से।
+    ; ---------- wait until the dictated text is complete ----------
+    ; Claude: treat it as complete once the text hasn't changed for SETTLE_MS.
+    ; Antigravity: after stopping it spends a while finishing the transcription, with the mic button hidden meanwhile;
+    ;   treat it as complete only when the mic is back and the text has settled (so half the text isn't sent).
+    ; If nothing arrives: a short grace period after the mic shows "stopped" again. In text boxes that don't show text while speaking
+    ;   (Claude's normal chat), a long recording's text arrives late: the grace period scales with the recording length.
     Ctx("ptt:settle")
     if app.finalizes {
         maxWait := Min(45000, 15000 + held // 5)
@@ -1780,7 +1780,7 @@ DoPushToTalk(queued := false) {
         if !first
             Sleep(50)
         first := false
-        if PTT_CANCEL {                                  ; भेजने से पहले Esc दबा
+        if PTT_CANCEL {                                  ; Esc pressed before sending
             lateCancel := true
             break
         }
@@ -1827,34 +1827,34 @@ DoPushToTalk(queued := false) {
         LAST_LIVE := liveText
     if lateCancel {
         Marker("")
-        Log(info " → Esc: भेजा नहीं (text box में रखा है)", true)
-        Status("रद्द: भेजा नहीं — जो आया है वह text box में रखा है", 3000)
+        Log(info " → Esc: not sent (left in the text box)", true)
+        Status("cancelled: not sent — what came through is left in the text box", 3000)
         RestoreWin(prevWin, tg.hwnd)
         return
     }
     if (last = "") || (last == textBefore) {
         Marker("")
-        if (live > 0) {                                  ; बोलते समय text दिख रहा था, अब box में नहीं है
+        if (live > 0) {                                  ; text was visible while speaking, now it isn't in the box
             wasSent := false
             try wasSent := SentCheck(tg, liveText)
             if wasSent {
-                Log(info " → box खाली: यह message पहले ही chat में जा चुका है (किसी और ने भेज दिया)", true)
-                Status("✓ message पहले ही जा चुका था", 2500)
+                Log(info " → box empty: this message was already sent to the chat (by something else)", true)
+                Status("✓ message had already been sent", 2500)
             } else {
-                Log(info " → text दिख रहा था पर अब box में नहीं है (" ((stRel = "rec") ? "बंद करते ही गायब" : "recording पहले ही रुक चुकी थी") ")" Snapshot(tg, ui), true)
-                Status("✗ " app.name " में बोला हुआ text नहीं बचा — Alt+Q दबाओ तो वापस आ जाएगा", 7000)
+                Log(info " → text was visible but is no longer in the box (" ((stRel = "rec") ? "vanished on stop" : "recording had already stopped") ")" Snapshot(tg, ui), true)
+                Status("✗ " app.name ": dictated text was lost — press Alt+Q to bring it back", 7000)
                 Beep("fail")
             }
         } else {
-            why := "कुछ नया transcribe नहीं हुआ"
-            msg := "✗ कुछ transcribe नहीं हुआ"
+            why := "nothing new was transcribed"
+            msg := "✗ nothing was transcribed"
             if Mic.Count() && (held >= 4000) {
                 if (spTotal >= 3000) {
-                    why .= " (आवाज़ आ रही थी: app ने सुना नहीं)"
-                    msg := "✗ " app.name " ने सुना नहीं (आवाज़ आ रही थी) — दोबारा दबाकर बोलो"
+                    why .= " (sound was coming in: the app didn't hear it)"
+                    msg := "✗ " app.name " didn't hear you (sound was coming in) — press again and speak"
                 } else if (maxPeak < SPEECH_PEAK / 2) {
-                    why .= " (mic से आवाज़ ही नहीं आई)"
-                    msg := "✗ mic से आवाज़ ही नहीं आई — mic जाँचो"
+                    why .= " (no sound from the mic at all)"
+                    msg := "✗ no sound from the mic at all — check the mic"
                 }
             }
             Log(info " → " why Snapshot(tg, ui), true)
@@ -1867,39 +1867,39 @@ DoPushToTalk(queued := false) {
         return
     }
 
-    ; ---------- भेजो ----------
+    ; ---------- send ----------
     Ctx("ptt:send")
     sent := SendComposer(tg, ui)
     if sent {
-        Status("✓ भेज दिया", 1200)
+        Status("✓ sent", 1200)
     } else if dry {
-        Status("(जाँच) भेजना छोड़ा", 1500)
+        Status("(test) skipped sending", 1500)
     } else if Btn(tg, app.busy) {
         sent := "pending"
         StartPending(tg)
-        Status(app.name " जवाब दे रहा है: खत्म होते ही भेज दूँगा", 3000)
+        Status(app.name " is replying: will send as soon as it finishes", 3000)
     } else {
-        Status("✗ भेज नहीं पाया: text box में रखा है", 4000)
+        Status("✗ couldn't send: left in the text box", 4000)
         Beep("fail")
     }
     Marker("")
-    Log(info " sent=" (sent ? sent : "नहीं") " कुल=" (A_TickCount - t0) "ms" (sent ? "" : Snapshot(tg, ui)), !sent)
+    Log(info " sent=" (sent ? sent : "no") " total=" (A_TickCount - t0) "ms" (sent ? "" : Snapshot(tg, ui)), !sent)
     if !sent || drops || deaf || told || MISSED_UP || (TRACE.Length > 4)
         Log("  trace: " Join(TRACE, " | "), true)
     Ctx("ptt:restore")
     RestoreWin(prevWin, tg.hwnd)
 }
 
-; watchdog ने script को दोबारा चालू किया है: जो push-to-talk बीच में रह गया था उसे सँभालो
+; the watchdog restarted the script: deal with the push-to-talk that was left unfinished
 AfterRestart() {
     prev := Ctx("afterRestart")
     try {
         m := RegGet("ptt")
         hang := RegGet("hangStep")
         forced := InStr(hang, "force-restart") ? true : false
-        Log((forced ? "कहने पर" : "अटकने के बाद") " दोबारा चालू | वजह और आख़िरी कदम: " hang " | अधूरा push-to-talk: " m, true)
+        Log((forced ? "on request" : "after a hang") " restarted | reason and last step: " hang " | unfinished push-to-talk: " m, true)
         heldKeys := RegGet("held")
-        if (heldKeys != "") {                            ; dictation का shortcut दबा रह गया था: छोड़ो (Ctrl अटका न रहे)
+        if (heldKeys != "") {                            ; the dictation shortcut was left held down: release it (so Ctrl doesn't stay stuck)
             KeySend(heldKeys)
             try RegWrite("", "REG_SZ", REGKEY, "held")
         }
@@ -1913,15 +1913,15 @@ AfterRestart() {
                 if (app.name = p[3]) && WinExist(h)
                     tg := {app: app, hwnd: h}
         }
-        msg := forced ? "⟳ push-to-talk script दोबारा चालू की गई" : "⟳ push-to-talk script अटक गई थी — दोबारा चालू हो गई है"
+        msg := forced ? "⟳ push-to-talk script was restarted" : "⟳ push-to-talk script had hung — it has been restarted"
         if !PTT_ACTIVE
             Marker("")
         if tg {
-            if Btn(tg, tg.app.rec) {                     ; recording चालू रह गई थी: बंद करो (mic खुला न रहे)
+            if Btn(tg, tg.app.rec) {                     ; recording was left running: stop it (so the mic doesn't stay open)
                 StopDictation(tg)
-                msg := "⟳ script अटक गई थी — दोबारा चालू हुई और recording रोक दी; text box में देख लो"
+                msg := "⟳ script had hung — restarted and stopped the recording; check the text box"
             }
-            if (p[5] = "released") {                     ; CapsLock छोड़ा जा चुका था, बस भेजना बाकी था: भेज दो
+            if (p[5] = "released") {                     ; CapsLock had already been released, only sending was left: send it
                 ui := GetComposer(tg, 2000)
                 if ui {
                     Sleep(1200)
@@ -1930,8 +1930,8 @@ AfterRestart() {
                         prevWin := WinExist("A")
                         sent := SendComposer(tg, ui)
                         RestoreWin(prevWin, tg.hwnd)
-                        Log("अटकने के बाद: बचा हुआ message " (sent ? ("भेज दिया (" sent ")") : "नहीं भेज पाया"), true)
-                        msg := sent ? "⟳ script अटक गई थी — दोबारा चालू हुई और message भेज दिया" : "⟳ script अटक गई थी — message text box में रखा है, खुद भेज दो"
+                        Log("after the hang: leftover message " (sent ? ("sent (" sent ")") : "could not be sent"), true)
+                        msg := sent ? "⟳ script had hung — restarted and sent the message" : "⟳ script had hung — the message is in the text box, send it yourself"
                     }
                 }
             }
@@ -1943,9 +1943,9 @@ AfterRestart() {
 }
 
 ; =====================================================================
-; Claude / Antigravity की window scroll: wheel संदेश सीधे window को (cursor/pen को छुए बिना)
+; Scrolling the Claude / Antigravity window: wheel messages go straight to the window (without touching cursor/pen)
 ; =====================================================================
-PostWheel(hwnd, sx, sy, notches) {          ; notches > 0 = ऊपर, < 0 = नीचे
+PostWheel(hwnd, sx, sy, notches) {          ; notches > 0 = up, < 0 = down
     wParam := (((notches > 0) ? 120 : -120) & 0xFFFF) << 16
     lParam := ((sy & 0xFFFF) << 16) | (sx & 0xFFFF)
     Loop Abs(notches) {
@@ -1954,7 +1954,7 @@ PostWheel(hwnd, sx, sy, notches) {          ; notches > 0 = ऊपर, < 0 = न
     }
 }
 
-; Claude: chat वाले हिस्से के बगल की सबसे चौड़ी जगह (sidebar छोड़कर) का बीच; न मिले तो 0
+; Claude: centre of the widest space beside the chat area (excluding the sidebar); 0 if none
 GapTarget(hwnd, edit, e, wx, ww, midY) {
     static sbCond := 0
     if !sbCond
@@ -1975,7 +1975,7 @@ GapTarget(hwnd, edit, e, wx, ww, midY) {
             break
         r := UIA.Rect(p)
         w := r.r - r.l
-        if (w >= (prev.r - prev.l) + 250) {              ; अचानक चौड़ा: इसमें chat के अलावा कुछ और भी है
+        if (w >= (prev.r - prev.l) + 250) {              ; suddenly wider: this contains something besides the chat
             leftEdge := Max(r.l, sbRight)
             leftGap := prev.l - leftEdge
             rightGap := r.r - prev.r
@@ -1984,13 +1984,13 @@ GapTarget(hwnd, edit, e, wx, ww, midY) {
         }
         if (w > prev.r - prev.l)
             prev := r
-        if (UIA.CType(p) = 50030)                        ; Document तक पहुँच गए
+        if (UIA.CType(p) = 50030)                        ; reached the Document
             break
     }
     return 0
 }
 
-; chat और बगल वाले हिस्से के बीच के points खुद ढूँढो (layout बदले तो भी); 2 सेकंड याद रखो
+; find the chat and side-pane points automatically (even if the layout changes); cache for 2 seconds
 ScrollTargets(tg) {
     static cache := Map()
     hwnd := tg.hwnd
@@ -2001,14 +2001,14 @@ ScrollTargets(tg) {
     if c && (c.key = key) && (A_TickCount - c.t < ((c.how = "fraction") ? 6000 : 2000))
         return c
     midY := wy + wh // 2
-    chat := {x: Round(wx + ww * app.fracChat), y: midY}  ; text box न मिले तो अंदाज़े वाली जगहें
+    chat := {x: Round(wx + ww * app.fracChat), y: midY}  ; estimated positions if the text box isn't found
     art := {x: Round(wx + ww * app.fracArt), y: midY}
     how := "fraction"
     try {
         ui := GetComposer(tg)
         e := ui ? UIA.Rect(ui.edit) : 0
         if e && (e.r - e.l > 100) {
-            ; chat: text box के ठीक ऊपर का हिस्सा
+            ; chat: the area just above the text box
             chat := {x: (e.l + e.r) // 2, y: Max(e.t - Round(240 * A_ScreenDPI / 192), wy + wh // 4)}
             art := chat
             how := "chat-only"
@@ -2030,9 +2030,9 @@ ScrollApp(which, dir, *) {
     try {
         tg := PickTarget()
         if tg {
-            if PTT_ACTIVE && (A_TickCount - lastEv > 2000) {     ; बोलते समय scroll किया: trace में दर्ज
+            if PTT_ACTIVE && (A_TickCount - lastEv > 2000) {     ; scrolled while speaking: record it in the trace
                 lastEv := A_TickCount
-                Ev("scroll (" (WinActive(tg.hwnd) ? "app आगे" : "app पीछे") ")")
+                Ev("scroll (" (WinActive(tg.hwnd) ? "app in front" : "app behind") ")")
             }
             t := ScrollTargets(tg)
             pt := (which = "chat") ? t.chat : t.art
@@ -2049,7 +2049,7 @@ ScrollApp(which, dir, *) {
 GroupAdd("OneNoteGrp", "ahk_exe ONENOTE.EXE")
 GroupAdd("OneNoteGrp", "OneNote ahk_exe ApplicationFrameHost.exe")
 ONENOTE_WIN := "ahk_group OneNoteGrp"
-; hotkeys के लिए window-समूह (program के नाम से; keyboard hook इन्हें खुद जाँचता है)
+; window groups for the hotkeys (by program name; the keyboard hook checks these itself)
 for crit_ in ["ahk_exe claude.exe", "ahk_exe Antigravity.exe ahk_class Chrome_WidgetWin_1"] {
     GroupAdd("PttApps", crit_)                   ; Claude, Antigravity
     GroupAdd("PttScroll", crit_)                 ; Claude, Antigravity, OneNote
@@ -2057,7 +2057,7 @@ for crit_ in ["ahk_exe claude.exe", "ahk_exe Antigravity.exe ahk_class Chrome_Wi
 GroupAdd("PttScroll", "ahk_exe ONENOTE.EXE")
 GroupAdd("PttScroll", "OneNote ahk_exe ApplicationFrameHost.exe")
 
-; pen/mouse का stroke नीचे वाले हिस्से में खत्म हो तो page ऊपर खिसकाओ
+; when a pen/mouse stroke ends near the bottom, move the page up
 penWasDown := false
 SetTimer(CheckPen, 30)
 CheckPen() {
@@ -2075,51 +2075,51 @@ CheckPen() {
         Send("{WheelDown " SCROLL_NOTCHES "}")
 }
 
-; (शर्तें window के समूह से: ऊपर "*Esc" के पास वजह लिखी है)
+; (conditions are window groups: see the note above "*Esc" for why)
 HotIfWinActive("ahk_group OneNoteGrp")
-Hotkey("!s", (*) => Send("{WheelDown " SCROLL_NOTCHES "}"))     ; Alt+S = नीचे
-Hotkey("!w", (*) => Send("{WheelUp " SCROLL_NOTCHES "}"))       ; Alt+W = ऊपर
-Hotkey("!a", ToggleAutoScroll)                                  ; Alt+A = auto-scroll चालू/बंद
+Hotkey("!s", (*) => Send("{WheelDown " SCROLL_NOTCHES "}"))     ; Alt+S = down
+Hotkey("!w", (*) => Send("{WheelUp " SCROLL_NOTCHES "}"))       ; Alt+W = up
+Hotkey("!a", ToggleAutoScroll)                                  ; Alt+A = toggle auto-scroll
 HotIfWinActive("ahk_group PttScroll")
-Hotkey("!e", ScrollApp.Bind("art", "Up"))       ; Alt+E = बगल वाला हिस्सा ऊपर
-Hotkey("!d", ScrollApp.Bind("art", "Down"))     ; Alt+D = बगल वाला हिस्सा नीचे
-Hotkey("!r", ScrollApp.Bind("chat", "Up"))      ; Alt+R = chat ऊपर
-Hotkey("!f", ScrollApp.Bind("chat", "Down"))    ; Alt+F = chat नीचे
+Hotkey("!e", ScrollApp.Bind("art", "Up"))       ; Alt+E = side pane up
+Hotkey("!d", ScrollApp.Bind("art", "Down"))     ; Alt+D = side pane down
+Hotkey("!r", ScrollApp.Bind("chat", "Up"))      ; Alt+R = chat up
+Hotkey("!f", ScrollApp.Bind("chat", "Down"))    ; Alt+F = chat down
 HotIfWinActive("ahk_group PttApps")
-Hotkey("!q", RestoreLast)                       ; Alt+Q = पिछली बार बोला हुआ text वापस text box में
+Hotkey("!q", RestoreLast)                       ; Alt+Q = put the last dictated text back into the text box
 HotIf()
 
 ToggleAutoScroll(*) {
     global AUTO_SCROLL := !AUTO_SCROLL
-    Status("Auto-scroll: " (AUTO_SCROLL ? "चालू" : "बंद"), 1200)
+    Status("Auto-scroll: " (AUTO_SCROLL ? "on" : "off"), 1200)
 }
 
-; app ने बोला हुआ text हटा दिया हो तो वही text (जो बोलते समय box में दिखा था) वापस लिख दो; भेजता नहीं
+; if the app removed the dictated text, type the same text (as seen in the box while speaking) back in; does not send
 RestoreLast(*) {
     prev := Ctx("restoreLast")
     try {
         if (LAST_LIVE = "") {
-            Status("वापस लाने को कुछ नहीं है", 1500)
+            Status("nothing to restore", 1500)
             return
         }
         tg := PickTarget(true)
         ui := tg ? GetComposer(tg, 400) : 0
         if !ui || !FocusEdit(tg, ui) {
-            Status("✗ पहले text box में click करो, फिर Alt+Q", 2500)
+            Status("✗ click in the text box first, then Alt+Q", 2500)
             return
         }
-        KeyWait("Alt", "T1")                             ; Alt छूटने तक रुको, वरना अक्षर shortcut बन जाएँगे
+        KeyWait("Alt", "T1")                             ; wait for Alt to be released, or the letters would become shortcuts
         SendInput("{Text}" RegExReplace(LAST_LIVE, "\R+", " "))
-        Status("✓ text वापस रख दिया — देखकर भेजो", 2500)
+        Status("✓ text restored — check it, then send", 2500)
     } finally {
         Ctx(prev)
     }
 }
 
 ; =====================================================================
-; जाँच का छोटा रास्ता: इसी folder में cmd.txt नाम की file में एक शब्द लिखो →
-;   state (हालत log में) | selftest (hotkeys चलती हैं?) | dry:1,4000 (बिना कुछ दबाए/भेजे 4s का push-to-talk) |
-;   hang:30000 (watchdog की परीक्षा) | front:Claude | scroll:chat,Up | warn | cleanup | reload
+; Quick test channel: put one word in a file named cmd.txt in this folder →
+;   state (status to the log) | selftest (do hotkeys work?) | dry:1,4000 (4s push-to-talk without pressing/sending anything) |
+;   hang:30000 (watchdog test) | front:Claude | scroll:chat,Up | warn | cleanup | reload
 ; =====================================================================
 SetTimer(CheckCmdFile, 1000)
 CheckCmdFile() {
@@ -2151,7 +2151,7 @@ CheckCmdFile() {
                 try FileDelete(A_ScriptDir "\" name)
         } else if (cmd = "reload") {
             Reload()
-        } else if (SubStr(cmd, 1, 6) = "front:") {       ; front:<app> = उस app की window को एक पल के लिए आगे लाकर वापस (अगला CapsLock उसी में जाए)
+        } else if (SubStr(cmd, 1, 6) = "front:") {       ; front:<app> = bring that app's window forward for a moment and back (so the next CapsLock goes there)
             for app in APPS {
                 if (app.name = SubStr(cmd, 7)) && (h := AppWin(app)) {
                     prevWin := WinExist("A")
@@ -2160,12 +2160,12 @@ CheckCmdFile() {
                     RestoreWin(prevWin, h)
                 }
             }
-        } else if (SubStr(cmd, 1, 5) = "hang:") {        ; जाँच: script को N ms के लिए सचमुच अटका दो (watchdog की परीक्षा)
-            Log("test: " SubStr(cmd, 6) "ms के लिए अटक रहा हूँ", true)
+        } else if (SubStr(cmd, 1, 5) = "hang:") {        ; test: really hang the script for N ms (watchdog test)
+            Log("test: " SubStr(cmd, 6) "ms hang starting", true)
             BC("cmd|test-hang")
             DllCall("Sleep", "uint", Integer(SubStr(cmd, 6)))
-            Log("test: अटकना खत्म (watchdog ने नहीं छेड़ा)", true)
-        } else if (SubStr(cmd, 1, 4) = "dry:") {         ; जाँच: dry:<0-3>[,<ms>] = बिना कुछ दबाए/भेजे push-to-talk का पूरा रास्ता
+            Log("test: hang over (watchdog didn't intervene)", true)
+        } else if (SubStr(cmd, 1, 4) = "dry:") {         ; test: dry:<0-3>[,<ms>] = the whole push-to-talk flow without pressing/sending anything
             a := StrSplit(SubStr(cmd, 5), ",")
             SetDry(Integer(a[1]))
             if DRY_RUN && (a.Length >= 2) {
@@ -2177,11 +2177,11 @@ CheckCmdFile() {
                     SetDry(0)
                 }
             }
-        } else if (SubStr(cmd, 1, 8) = "selftest") {     ; जाँच: hotkeys सचमुच चलती हैं? selftest:caps / selftest:mark
+        } else if (SubStr(cmd, 1, 8) = "selftest") {     ; test: do hotkeys really work? selftest:caps / selftest:mark
             SelfTest((StrLen(cmd) > 9) ? SubStr(cmd, 10) : "caps")
-        } else if (cmd = "warn") {                       ; जाँच: load के समय की चेतावनियाँ warnings.txt में
+        } else if (cmd = "warn") {                       ; test: load-time warnings to warnings.txt
             RunWait(A_ComSpec ' /c ""' A_AhkPath '" /ErrorStdOut=UTF-8 /validate "' A_ScriptFullPath '" > "' A_ScriptDir '\warnings.txt" 2>&1"', , "Hide")
-            Log("warn: warnings.txt लिखी", true)
+            Log("warn: wrote warnings.txt", true)
         }
     } catch as e {
         Log("cmd error: " e.Message, true)
@@ -2190,16 +2190,16 @@ CheckCmdFile() {
     }
 }
 
-; जाँच: hotkeys सचमुच चलती हैं? Script अपनी ही भेजी keys से CapsLock और Esc की hotkey चलाकर देखती है।
-; ("dry" तरीके में: app में कुछ दबाया/भेजा नहीं जाता, microphone चालू नहीं होता।)
-; हर key भेजने में लगा समय भी लिखा जाता है: keyboard hook अटके तो वह समय बहुत बढ़ जाता है।
+; Test: do hotkeys really work? The script triggers its own CapsLock and Esc hotkeys with keys it sends itself.
+; (In "dry" mode: nothing is pressed/sent in the app, the microphone is not turned on.)
+; The time taken to send each key is logged too: it grows a lot when the keyboard hook stalls.
 SelfTest(what := "caps") {
     global PTT_CANCEL
     res := "selftest(" what "):"
     HookReport("before")
-    SendLevel(1)                                         ; ताकि अपनी भेजी keys से अपनी hotkeys चल सकें
+    SendLevel(1)                                         ; so keys we send can trigger our own hotkeys
     try {
-        if InStr(what, "caps") {                         ; CapsLock: hotkey चले तो (dry) push-to-talk तुरंत "रद्द" होकर लौटेगा
+        if InStr(what, "caps") {                         ; CapsLock: if the hotkey runs, the (dry) push-to-talk returns immediately as "cancelled"
             SetDry(1)
             t := A_TickCount
             SendEvent("{CapsLock down}")
@@ -2213,22 +2213,22 @@ SelfTest(what := "caps") {
             SetDry(0)
         }
         if InStr(what, "esc") {
-            PTT_CANCEL := false                          ; निशान-window के बिना Esc: hotkey नहीं चलनी चाहिए (Esc आगे वाली window को जाती है)
+            PTT_CANCEL := false                          ; Esc without the marker window: hotkey must not run (Esc goes to the foreground window)
             t := A_TickCount
             SendEvent("{Esc}")
             d1 := A_TickCount - t
             Sleep(250)
-            res .= " esc(बिना निशान)=" (PTT_CANCEL ? 1 : 0) " (" d1 "ms)"
+            res .= " esc(no marker)=" (PTT_CANCEL ? 1 : 0) " (" d1 "ms)"
         }
         if InStr(what, "mark") {
-            PttMark(true)                                ; निशान के साथ: चलनी चाहिए (और Esc किसी window को नहीं जाती)
+            PttMark(true)                                ; with the marker: must run (and Esc goes to no window)
             Sleep(150)
             PTT_CANCEL := false
             t := A_TickCount
             SendEvent("{Esc}")
             d1 := A_TickCount - t
             Sleep(250)
-            res .= " esc(निशान के साथ)=" (PTT_CANCEL ? 1 : 0) " (" d1 "ms) mark=" MarkShown()
+            res .= " esc(with marker)=" (PTT_CANCEL ? 1 : 0) " (" d1 "ms) mark=" MarkShown()
             PttMark(false)
             PTT_CANCEL := false
         }
@@ -2241,8 +2241,8 @@ SelfTest(what := "caps") {
     HookReport("after")
 }
 
-; जाँच: AutoHotkey की अपनी सूची से hotkeys और keyboard hook की हालत hook-report.txt में।
-; (निजता: key history में से सिर्फ ऊपर की जानकारी और CapsLock/Escape वाली lines रखी जाती हैं, बाकी दबाई गई keys नहीं)
+; Test: hotkeys and keyboard hook state from AutoHotkey's own lists, into hook-report.txt.
+; (Privacy: from the key history only the header and CapsLock/Escape lines are kept, no other keys pressed)
 HookReport(label := "") {
     out := "`n===== " label " " FormatTime(, "HH:mm:ss") " =====`n"
     prevWin := WinExist("A")
@@ -2256,10 +2256,10 @@ HookReport(label := "") {
         for line in StrSplit(kh, "`n", "`r") {
             if (A_Index <= 14) || InStr(line, "CapsLock") || InStr(line, "Escape") {
                 out .= line "`n"
-            } else {                                     ; बाकी keys: सिर्फ गिनती के लिए, नाम और window छुपाकर
+            } else {                                     ; other keys: for counting only, with name and window hidden
                 c := StrSplit(line, "`t")
                 if (c.Length >= 5)
-                    out .= c[1] " (छुपाया)`t" c[3] "`t" c[4] "`t" c[5] "`n"
+                    out .= c[1] " (hidden)`t" c[3] "`t" c[4] "`t" c[5] "`n"
             }
         }
     } catch as e {
@@ -2273,7 +2273,7 @@ HookReport(label := "") {
     try FileAppend(out, A_ScriptDir "\hook-report.txt", "UTF-8")
 }
 
-; जाँच का तरीका चालू/बंद (अपने आप 2 मिनट में बंद)
+; turn test mode on/off (switches itself off after 2 minutes)
 SetDry(n) {
     global DRY_RUN := n, DRY_UNTIL := A_TickCount + 120000
     Log("dry=" n, true)
@@ -2283,15 +2283,15 @@ LogState() {
     for app in APPS {
         hwnd := AppWin(app)
         if !hwnd {
-            Log("state[" app.name "]: window नहीं", true)
+            Log("state[" app.name "]: no window", true)
             continue
         }
         tg := {app: app, hwnd: hwnd}
         t := A_TickCount
         ui := GetComposer(tg, 1500)
         if !ui {
-            s := "state[" app.name "]: composer नहीं मिला"
-            try {                                        ; क्या खुला है, यह समझने के लिए
+            s := "state[" app.name "]: composer not found"
+            try {                                        ; to understand what is open
                 root := UIA.FromHandle(hwnd)
                 d := FindButton(root, app.any)
                 s .= " | mic=[" (d ? d.name : "") "] buttons=" (UIA.FindFirst(root, UIA.CondInt(30003, 50000)) ? 1 : 0) " uiaTimeout=" UIA.timeout " (" (A_TickCount - t) "ms) minimized=" WinGetMinMax(hwnd)
@@ -2307,7 +2307,7 @@ LogState() {
         try s .= " textLen=" StrLen(EditText(ui.edit)) " content=" StrLen(Content(tg, ui)) " editFoc=" UIA.HasFocus(ui.edit) " editType=" UIA.CType(ui.edit) " editName=[" UIA.GetName(ui.edit) "]"
         try {
             d := FindButton(ui.box, app.send)
-            s .= " send=" (d ? "[" d.name "]" (UIA.Enabled(d.el) ? "" : "(off)") : "नहीं")
+            s .= " send=" (d ? "[" d.name "]" (UIA.Enabled(d.el) ? "" : "(off)") : "none")
         }
         try {
             st := ScrollTargets(tg)
@@ -2321,6 +2321,6 @@ LogState() {
     }
     tg := PickTarget(true)
     Mic.Init()
-    Log("state: CapsLock अभी यहाँ जाएगा → " (tg ? tg.app.name : "कहीं नहीं") " | mics=" Mic.Count() " peak=" Round(Mic.Peak(), 3) " def=" Round(Mic.DefPeak(), 3)
+    Log("state: CapsLock goes here now → " (tg ? tg.app.name : "nowhere") " | mics=" Mic.Count() " peak=" Round(Mic.Peak(), 3) " def=" Round(Mic.DefPeak(), 3)
         . " | watchdog=" (WdAlive() ? 1 : 0) " raw=" (RAW.ok ? 1 : 0) "/" RAW.n "/caps" RAW.caps " hookFixes=" HOOK_FIXES " hookRefresh=" HOOK_REFRESHES " dry=" DRY_RUN " mark=" MarkShown() " | " VERSION, true)
 }
