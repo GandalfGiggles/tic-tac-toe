@@ -1,70 +1,56 @@
-# Getting Started with Create React App
+# Claude / Antigravity push-to-talk (AutoHotkey v2)
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Windows पर Claude desktop app और Antigravity के लिए hands-free dictation, और keyboard से scroll।
 
-## Available Scripts
+## Keys
 
-In the project directory, you can run:
+| Key | काम |
+|---|---|
+| **CapsLock** दबाकर रखो | dictation शुरू, बोलो |
+| **CapsLock** छोड़ो | dictation बंद और message भेजा जाता है |
+| बोलते समय **Esc** | रद्द, कुछ नहीं जाता |
+| **Shift+CapsLock** | असली Caps Lock चालू/बंद |
+| **Alt+R / Alt+F** | chat ऊपर / नीचे |
+| **Alt+E / Alt+D** | बगल वाला हिस्सा (artifact, file) ऊपर / नीचे |
+| **Alt+Q** | app ने बोला हुआ text हटा दिया हो तो वापस text box में |
+| OneNote: **Alt+W / Alt+S** | ऊपर / नीचे |
+| OneNote: **Alt+A** | auto-scroll चालू/बंद (नीचे लिखते ही page ऊपर खिसकता है) |
 
-### `npm start`
+CapsLock उस app में जाता है जिसकी window सबसे हाल में आगे थी (Claude या Antigravity)।
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## आवाज़ें (सिर्फ गड़बड़ होने पर)
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+- तीन नीची beep: dictation शुरू नहीं हुई, या message नहीं गया
+- दो beep: app अभी सुन नहीं रहा
+- एक ऊँची beep: अब सुन रहा है
 
-### `npm test`
+## Setup
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+1. [AutoHotkey v2](https://www.autohotkey.com/) (64-bit) install करो।
+2. दोनों `.ahk` files एक ही folder में रखो (जैसे `Documents\AutoHotkey`)।
+3. `claude-push-to-talk.ahk` पर double-click करो। पहली बार चलने पर यह खुद Windows Startup में जुड़ जाती है और `ptt-watchdog.ahk` को खुद चलाती है।
 
-### `npm run build`
+File बदलने पर script खुद जाँचकर reload हो जाती है।
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Files
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+- `claude-push-to-talk.ahk` – मुख्य script (UI Automation से mic / Send buttons दबाती है)
+- `ptt-watchdog.ahk` – निगरानी: मुख्य script 12 सेकंड अटके तो उसे बंद करके दोबारा चालू करती है और `debug.log` में लिखती है कि वह कहाँ अटकी थी
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## जाँच (`cmd.txt`)
 
-### `npm run eject`
+Script वाले folder में `cmd.txt` नाम की file में एक शब्द लिखो; script उसे पढ़कर मिटा देती है और नतीजा `debug.log` में लिखती है:
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+| Command | काम |
+|---|---|
+| `state` | दोनों apps की हालत |
+| `selftest:caps` / `selftest:mark` | CapsLock / Esc hotkey सचमुच चलती है? |
+| `dry:1,4000` | 4 सेकंड का push-to-talk, बिना कुछ दबाए या भेजे |
+| `hang:30000` | script को 30s अटकाओ (watchdog की परीक्षा) |
+| `front:Claude` | अगला CapsLock Claude में जाए |
+| `scroll:chat,Up` | scroll की जाँच |
+| `warn` / `cleanup` / `reload` | load warnings / अस्थायी files मिटाओ / reload |
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## पुराना code
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+पहले यह repo tic-tac-toe का था; वह code `old-tic-tac-toe/` में है।
